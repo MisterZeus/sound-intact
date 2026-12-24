@@ -6,6 +6,10 @@ import { keepPlace } from "./address.js";
 import { BlockSection, LENGTHS } from "./block-section.js";
 import { DamageSection } from "./damage-section.js";
 import { number } from "./demo.js";
+import { LimitsSection, KINDS } from "./limits-section.js";
+import { OpusSection } from "./opus-section.js";
+import { OthersSection } from "./others-section.js";
+import { ZipSection, ZIP_HTML } from "./zip-section.js";
 import { FileSection, FILE_HTML, FILE_READOUT } from "./file-section.js";
 import { initHero } from "./hero.js";
 import { CodeSection, CODES_HTML, GUESSES, MeasureSection, RawSection, RAW_HTML, SimpleSection } from "./sections.js";
@@ -73,7 +77,7 @@ const SECTIONS = {
   stereo: {
     type: StereoSection,
     stereo: true,
-    sounds: ["close", "music", "voice"],
+    sounds: ["close", "music", "orchestra", "voice"],
     versions: { original: "Both sides", middle: "Middle", side: "Side" },
     charts: [
       { name: "ways", side: "Bits for each pair of samples in this block", label: "What this block costs, stored in each of four ways", caption: "Each bar is two channels, one on top of the other. FLAC uses the shortest." },
@@ -102,6 +106,41 @@ const SECTIONS = {
     readout: [["this", "This block"], ["lost", "Blocks damaged"], ["wrong", "Wrong samples, if ignored"], ["right", "Samples still perfect"]],
     own: true,
     state: { ...start, method: "ignored", flips: 6, turn: 1 },
+  },
+  limits: {
+    type: LimitsSection,
+    sounds: KINDS,
+    versions: null,
+    charts: [{ name: "kinds", side: "Size as FLAC, against the original", label: "How small FLAC can make each kind of sound", caption: "The sound chosen is the bright one." }],
+    controls: [],
+    readout: [["raw", "Original"], ["flac", "As FLAC"], ["each", "Bits for each sample"], ["second", "Each second, as FLAC"], ["how", "Stored as"], ["spare", "Empty low bits"]],
+    own: true,
+    state: { ...start, sound: "orchestra", method: "original" },
+  },
+  zip: {
+    type: ZipSection,
+    sounds: ["music", "voice", "orchestra", "beeps"],
+    versions: null,
+    charts: [{ name: "zip", side: "Size of the file", label: "The size of the original, as ZIP and as FLAC", caption: "The same samples, squeezed two ways." }],
+    after: ZIP_HTML,
+    controls: [],
+    readout: [["winner", "Smaller"], ["copied", "Repeats, of these bytes"], ["again", "FLAC file, zipped"]],
+    own: true,
+    state: { ...start, method: "original" },
+  },
+  others: { type: OthersSection, state: { music: "orchestra16", speed: "open" } },
+  opus: {
+    type: OpusSection,
+    stereo: true,
+    sounds: ["orchestra"],
+    versions: { original: "Original", flac: "FLAC", opus: "Opus", lost: "Lost by Opus" },
+    charts: [{ name: "both", side: "Height of the wave (1 is the limit)", label: "A close-up of the wave, with the original behind", caption: `<span class="key grey"></span>Original <span class="key accent"></span>FLAC <span class="key second"></span>Opus` }],
+    controls: [
+      { kind: "select", key: "bitrate", label: "Opus bitrate", options: [["32", "32 kb/s"], ["64", "64 kb/s"], ["128", "128 kb/s"]] },
+      { kind: "select", key: "copies", label: "Copies", options: [["1", "Squeezed once"], ["10", "A copy of a copy, ten times"]] },
+    ],
+    readout: [["raw", "Original"], ["flac", "As FLAC"], ["opus", "As Opus"], ["same", "Samples FLAC changed"], ["changed", "Samples Opus changed"]],
+    state: { ...start, sound: "orchestra", at: 0.75, method: "opus", bitrate: "64", copies: "1" },
   },
 };
 

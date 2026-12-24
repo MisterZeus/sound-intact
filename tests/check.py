@@ -24,7 +24,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SECTIONS = ("raw", "guess", "measure", "codes", "blocks", "stereo", "file", "damage")
+SECTIONS = ("raw", "guess", "measure", "codes", "blocks", "stereo", "file", "damage", "limits", "zip", "others", "opus")
 VOICE = ROOT / "sounds" / "voice.flac"
 CHECKS = []
 
@@ -60,6 +60,8 @@ class Browser:
 
 def visit(page, section):
     page.eval_on_selector(f"#{section} .stage", "e => e.scrollIntoView()")
+    if section == "others":  # nothing to get ready
+        return page.wait_for_timeout(300)
     page.wait_for_function("""s => { const d = [...document.querySelectorAll(`#${s} dd`)];
       const note = document.querySelector(`#${s} .note`);
       return d.length && d.every(e => e.textContent) && !note?.textContent.startsWith('Getting'); }""", arg=section, timeout=20000)
@@ -231,6 +233,94 @@ def every_byte_is_explained(b):
     assert not got, got
 
 
+@check
+def limits_as_the_text_says(b):
+    """Section 9: from almost nothing to slightly over the original, and what 24 bits cost."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const { KINDS } = await import('./js/limits-section.js'), out = {};
+      for (const k of KINDS) { const x = await s.getSound(k), m = F.encode({ rate: x.rate, bits: x.bits, channels: [x.samples] });
+        out[k] = [m.file.length * 8 / x.samples.length, m.file.length * 8 / x.samples.length / x.bits, m.frames[9].blocks[0].spare, m.frames[9].blocks[0].type]; }
+      return out;""")
+    share = {k: v[1] for k, v in got.items()}
+    assert share["silence"] < 0.01 and got["silence"][3] == "constant", got
+    assert 1 < share["noise"] < 1.01 and got["noise"][3] == "whole", got
+    assert share["loud"] > share["music"] + 0.08, got
+    assert abs(got["orchestra"][0] - got["orchestra16"][0] - 8) < 0.4 and abs(got["orchestra16"][0] - 8) < 0.5, got
+    second = {k: got[k][0] * rate for k, rate in (("piano", 96000), ("orchestra", 48000))}
+    assert got["piano"][1] < got["orchestra"][1] and second["piano"] > 1.3 * second["orchestra"], (got, second)
+    assert got["padded"][2] == 8 and abs(got["padded"][0] - got["orchestra16"][0]) < 0.05 and got["orchestra"][2] == 0, got
+
+
+@check
+def zip_as_the_text_says(b):
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const out = {}, zip = async bytes => (await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()).byteLength;
+      for (const k of ['music', 'voice', 'orchestra', 'beeps']) { const x = await s.getSound(k), size = x.bits / 8, raw = new Uint8Array(x.samples.length * size);
+        x.samples.forEach((v, i) => { for (let b = 0; b < size; b++) raw[i * size + b] = v >> (8 * b); });
+        const file = F.encode({ rate: x.rate, bits: x.bits, channels: [x.samples] }).file;
+        out[k] = [await zip(raw), file.length, await zip(file)]; }
+      const { repeats } = await import('./js/zip-section.js'), text = new TextEncoder().encode('abcdefgh--abcdefgh..xy');
+      out.repeats = repeats(text, 10, 10).map(Number).join('');
+      return out;""")
+    assert got.pop("repeats") == "1111111100"
+    for k, (zipped, made, again) in got.items():
+        if k == "beeps":
+            assert zipped < made / 3, got
+        else:
+            assert made < zipped * 0.8 and again > made * 0.98, got
+
+
+@check
+def others_as_the_text_says(b):
+    page = b.open(bypass_csp=True)
+    data = flac(page, "return (await import('./js/others-data.js')).MEASURED;")
+    for name, d in data.items():
+        rows = {(f, s): v for f, s, *v in d["rows"]}
+        monkeys = [v for (f, _), v in rows.items() if f == "Monkey's Audio"]
+        smallest = {f: min(v[0] for k, v in rows.items() if k[0] == f) for f, _ in rows}
+        assert (smallest["WavPack"] < smallest["FLAC"]) == name.startswith("orchestra"), smallest
+        flacs = [v for (f, _), v in rows.items() if f == "FLAC"]
+        assert min(rows.values(), key=lambda v: v[0]) in monkeys, name
+        assert min(v[2] for v in flacs) > max(v[2] for k, v in rows.items() if k[0] != "FLAC"), "FLAC should open fastest"
+        assert max(v[2] for v in flacs) < 1.2 * min(v[2] for v in flacs), "FLAC should open at much the same speed at every level"
+        assert max(v[1] for v in flacs) > 3 * min(v[1] for v in flacs)
+        assert all(0.7 < v[1] / v[2] < 1.4 for v in monkeys), "Monkey's Audio should open as slowly as it makes"
+
+
+@check
+def opus_as_the_text_says(b):
+    """Section 12: Opus is far smaller, changes nearly every sample, and gets worse with copying."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const x = await s.getSound('orchestra'), out = [];
+      for (const r of [32, 64, 128]) for (const t of ['', '-tenth']) {
+        const buffer = await (await fetch(`sounds/opus-${r}${t}.opus`)).arrayBuffer(), size = buffer.byteLength;
+        const audio = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(buffer), y = audio.getChannelData(0), side = x.sides[0];
+        let a = 0, e = 0, changed = 0;
+        side.forEach((v, i) => { const d = y[i] * 2 ** 23 - v; a += v * v; e += d * d; changed += Math.round(y[i] * 2 ** 23) !== v; });
+        out.push([size, 10 * Math.log10(a / e), changed / side.length]);
+      }
+      return out;""")
+    assert all(size < 130000 and near > 5 and changed > 0.99 for size, near, changed in got), got
+    assert all(got[i][1] > got[i + 1][1] + 2 for i in (0, 2, 4)), f"copies should be worse: {got}"
+
+
+@check
+def best_setting_is_the_best(b):
+    """Section 4: what it calls the best must be the best of all, for 24-bit sounds too."""
+    page = b.open(bypass_csp=True)
+    visit(page, "codes")
+    for sound in ("music", "orchestra"):
+        page.select_option("#codes select[id^=ctl-sound-]", sound)
+        page.wait_for_timeout(3500)
+        set_range(page, "codes", "at", 0.62)  # well inside a block, as the slider's steps are rounder than the page's own moment
+        at = float(page.input_value("#codes input[id^=ctl-at-]"))
+        best = flac(page, """const x = await s.getSound('%s'), k = Math.floor(Math.round(%f * (x.samples.length - 1)) / 4096);
+          const f = F.encode({ rate: x.rate, bits: x.bits, channels: [x.samples.slice(k * 4096, k * 4096 + 4096)] }).frames[0], b = f.blocks[0], c = F.costs(b.wrong, b.order, f.n, 30);
+          return c.indexOf(Math.min(...c));""" % (sound, at))
+        assert out(page, "codes", "best").startswith(f"{best},"), f"{sound}: {best}, not {out(page, 'codes', 'best')}"
+        assert page.input_value("#codes input[id^=ctl-k-]") == str(best)
+
+
 # --- the page -----------------------------------------------------------------------
 
 @check
@@ -333,6 +423,8 @@ def codes_are_right(b):
 def every_version_plays(b):
     page = b.open()
     for s in SECTIONS:
+        if s == "others":  # nothing to play
+            continue
         visit(page, s)
         page.locator(f"#{s} button:has-text('Play Sound')").click()
         start = page.input_value(f"#{s} input[id^=ctl-at-]")

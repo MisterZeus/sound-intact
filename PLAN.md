@@ -3,7 +3,7 @@
 A scrollable, interactive web page that shows how FLAC makes sound smaller and gives
 every number back, in plain English.
 
-> Status: live. Sections 1 to 8 built, 2026-12-24.
+> Status: live. Sections 1 to 12 built, 2026-12-24.
 
 Address: <https://greeky.org/sound-intact/>. Based on
 [Sound, Squeezed](https://github.com/MisterZeus/sound-squeezed), whose style and code it follows.
@@ -41,13 +41,13 @@ Address: <https://greeky.org/sound-intact/>. Based on
 6. **Two sides.** Left, right, middle and side: the four ways to store a pair, block by block.
 7. **The file.** Every byte of a real frame, coloured by its use, and the notes at the start.
 8. **Damage.** Flip bits: hear the damage ignored, then noticed. The next frame carries on.
+9. **What won't squeeze.** Eight sounds, from silence to noise, with real, cut and fake 24-bit.
+10. **FLAC against ZIP.** The browser's own DEFLATE, and a tune that ZIP wins.
+11. **The other lossless formats.** WavPack, ALAC, TTA and Monkey's Audio: size against speed.
+12. **FLAC against Opus.** What each changes, and copies of copies.
 
-### To come (a proposal: the order may change)
+### To come
 
-9. **What won't squeeze.** Noise, silence, loud modern music, and "24-bit" files with 8 empty bits.
-10. **FLAC against ZIP.** Why a general-purpose squeezer does badly on sound.
-11. **The other lossless formats.** WavPack, ALAC, TTA, Monkey's Audio and others: size against effort. Check each one's licence and measure with its own encoder.
-12. **FLAC against Opus.** What each keeps, and when to use which.
 - **Playground.** Every setting, links, downloads.
 
 ## 4. Technical notes
@@ -74,13 +74,33 @@ Address: <https://greeky.org/sound-intact/>. Based on
   under 1%, which is there to compare. The sizes for "left + right" and "mid + side" are added up from the real bits of each channel.
 - **Section 8** uses `rescue()`, which only suits files with one block length, as ours have. Ignoring damage keeps whatever was read before the
   block stopped making sense. The garbled blocks are turned down to 1.5 times the sound's average level when played, but not on the chart.
+- **Sections 9 and 10** use the sound's samples as a plain file would hold them, without a header. The three orchestras are the same recording:
+  as it came, cut to 16 bits, and those 16 with 8 empty bits added. Noise and squashed music play quietly (`down` in `sounds.js`).
+- **Section 10's sizes** come from the browser's `CompressionStream`. The coloured bytes are our own search, simplified.
+- **Section 11** was measured on 2026-12-24 with `tools/compare/compare.py`, on at most 10 seconds of each recording: `sounds/orchestra.flac` (and a
+  16-bit version made by FFmpeg with triangular dither), and seconds 20 to 30 of Variation 1 and of the Aria, in stereo. Speeds are from each clip repeated to 100 seconds. flac 1.5.0,
+  WavPack 5.9.0, Apple's ALAC code (macosforge/alac), FFmpeg 6.1 for TTA, and Monkey's Audio 3.99 (the 2018 port, fernandotcl/monkeys-audio). That last one
+  predates its open licence, which came with 10.18 in 2023. Redo it if a newer version can be built. All nine minutes of *Egmont* gave the same picture.
+- **Section 12's Opus files** were made with FFmpeg's libopus from the 24-bit clip, in stereo, at 32, 64 and 128 kb/s. For the tenth copies, each was decoded to 24-bit WAV and
+  encoded again. The page has no WebAssembly, so it doesn't make them itself.
 - **Section 3's three sizes** are all simple, all made to measure with the chosen number of weights, and the best for each block.
 
-## 5. The voice
+## 5. The recordings
+
+At most 10 seconds of any recording, to keep the page small.
 
 `sounds/voice.flac` is LJ001-0005 from the
 [LJ Speech Dataset](https://keithito.com/LJ-Speech-Dataset/): Linda Johnson reading for LibriVox. Text and audio are both
 marked public domain. It came from Sound, Squeezed, and our own decoder opens it.
+
+`sounds/orchestra.flac` is 8 seconds of Beethoven's *Egmont* overture, from 449.5 s: the build-up to the finale. It's played by the Czech National Symphony
+Orchestra for [Musopen](https://musopen.org/)'s Kickstarter project, and was released into the public domain in 2012. The file came from Wikimedia Commons. The clip was cut
+with `flac --skip --until`, so its samples are untouched. The whole recording uses all 24 bits, its MD5 matches, and its spectrum falls away smoothly to 24,000 Hz with no cliff, so it
+has never been an MP3. It's 1.5 MB, and only fetched when a reader picks it or comes near sections 9 or 12.
+
+`sounds/piano.flac` is 6 seconds of Variation 1 from Bach's *Goldberg Variations*, from 20 s, played by Kimiko Ishizaka for the
+[Open Goldberg Variations](https://opengoldbergvariations.org/) (CC0, from Bandcamp). It's the left channel alone, untouched: 24-bit, 96,000 a second, 0.9 MB. Its MD5 matched, and there's
+nothing above about 20,000 Hz but a flat, faint hiss. The Aria was only used for section 11.
 
 ## 6. Milestones
 
@@ -90,5 +110,5 @@ marked public domain. It came from Sound, Squeezed, and our own decoder opens it
 | 2 | Sections 1 to 4 | Published |
 | 3 | Sections 5 to 8 | Built |
 | 4 | Listen to them all on a phone, and adjust | |
-| 5 | Sections 9 to 12 | |
+| 5 | Sections 9 to 12 | Built |
 | 6 | Playground, and an entry on greeky.org | |

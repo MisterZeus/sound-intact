@@ -35,14 +35,20 @@
   <link rel="modulepreload" href="js/file-section.js">
   <link rel="modulepreload" href="js/flac.js">
   <link rel="modulepreload" href="js/hero.js">
+  <link rel="modulepreload" href="js/limits-section.js">
   <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/opus-section.js">
+  <link rel="modulepreload" href="js/others-data.js">
+  <link rel="modulepreload" href="js/others-section.js">
   <link rel="modulepreload" href="js/player.js">
+  <link rel="modulepreload" href="js/queue.js">
   <link rel="modulepreload" href="js/sections.js">
   <link rel="modulepreload" href="js/sound-demo.js">
   <link rel="modulepreload" href="js/sounds.js">
   <link rel="modulepreload" href="js/stereo-section.js">
   <link rel="modulepreload" href="js/there-and-back.js">
   <link rel="modulepreload" href="js/wav.js">
+  <link rel="modulepreload" href="js/zip-section.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
     integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
@@ -74,6 +80,10 @@
           <li><a href="#stereo">Two sides</a></li>
           <li><a href="#file">The file</a></li>
           <li><a href="#damage">Damage</a></li>
+          <li><a href="#limits">What won't squeeze</a></li>
+          <li><a href="#zip">FLAC against ZIP</a></li>
+          <li><a href="#others">The other lossless formats</a></li>
+          <li><a href="#opus">FLAC against Opus</a></li>
         </ol>
       </nav>
     </details>
@@ -221,7 +231,82 @@
       </div>
     </section>
 
-    <p class="next">That's a whole FLAC file, there and back. Next: what won't squeeze, and how FLAC compares with ZIP, Opus and the other lossless formats. For the other kind of squeezing, where the sound does change, see <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>.</p>
+    <section class="demo" id="limits" data-section="limits">
+      <div class="text">
+        <h2>9. What won't squeeze</h2>
+        <p>FLAC lives on guessing. So the more predictable a sound is, the smaller it gets, and there are limits at both ends.</p>
+        <p><strong>Silence</strong> is perfectly predictable, and all but disappears. <strong>Pure noise</strong> can't be guessed at all. There, FLAC gives up and stores the samples as they are, and the file ends up a touch <em>bigger</em>, because of the labels.</p>
+        <p>Real music is in between. Loud music squeezes worse than quiet music, because bigger waves make bigger mistakes. Much modern pop is mixed to be as loud as possible all the way through, and pays for it here.</p>
+        <p>Then there's the number of bits. This orchestra was recorded with 24 bits a sample, not 16. The extra 8 are the very finest detail, and nearly all hiss. Compare <em>24-bit</em> with <em>cut to 16-bit</em>: FLAC needs about 16 bits a sample for one and 8 for the other. The extra 8 didn't shrink at all.</p>
+        <p>More samples a second is a different story. The piano was recorded at 96,000 a second, about twice a CD's rate. Samples that close together are easier to guess, so each one takes fewer bits. But there are twice as many, so a second of one piano takes more room than a second of the whole orchestra, recorded at 48,000.</p>
+        <p class="hint">Some “high-resolution” files are fakes: 16-bit sound with 8 empty bits stuck on the end. FLAC spots the empty bits and drops them. So <em>The 16-bit one, padded to 24</em> gives itself away by being much too small.</p>
+        <p class="hint">The noise and the squashed music are turned down where they play, as they're very loud. Their files aren't.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>Blocks can be stored in four ways (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2">section 9.2</a>). Constant is one number for the whole block. Verbatim is the samples as they are. The other two are the guesses in sections 2 and 3.</p>
+          <p>Empty low bits are called wasted bits (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2.2">section 9.2.2</a>). FLAC only finds them if they're 0 in every sample of the block.</p>
+          <p>No lossless method can shrink every file. If one made every file smaller, two different files would have to end up the same, and then you couldn't tell which to give back.</p>
+          <p>The orchestra is the build-up to the finale of Beethoven's <em>Egmont</em> overture, played by the Czech National Symphony Orchestra. <a href="https://musopen.org/">Musopen</a> paid for the recording and gave it to the public domain. </p>
+          <p>The piano is Variation 1 of Bach's <em>Goldberg Variations</em>, played by Kimiko Ishizaka for the <a href="https://opengoldbergvariations.org/">Open Goldberg Variations</a>, also free for anyone to use. At 96,000 samples a second a file can hold pitches up to 48,000 Hz, but people hear up to about 20,000 at best. Above that, this recording has only faint hiss, and FLAC has to keep it all the same.</p>
+          <p>This section fetches both recordings, about 2.4 MB in all.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="zip" data-section="zip">
+      <div class="text">
+        <h2>10. FLAC against ZIP</h2>
+        <p>ZIP is lossless too, and squeezes nearly any kind of file. So why does sound need its own format?</p>
+        <p>ZIP looks for <strong>repeats</strong>. When it meets something it's seen before, it writes “copy that bit again”. That's wonderful for text, where the same words keep coming back.</p>
+        <p>Sound hardly ever repeats exactly. Play the same note twice and it's a little different each time, in the last few digits at least. To ZIP, those digits make it completely new. It doesn't know that 9,214 is <em>close</em> to 9,200. FLAC knows nothing else.</p>
+        <p class="hint">Try <em>Beeps from an old game</em>. A computer made its waves, so they repeat exactly, and ZIP wins easily. FLAC never looks back further than 32 samples, so it can't see a repeat at all.</p>
+        <p class="hint">Putting a FLAC file inside a ZIP doesn't help either. There's nothing left to squeeze.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>ZIP's usual method is called DEFLATE (<a href="https://www.rfc-editor.org/rfc/rfc1951.html">RFC 1951</a>). It copies runs of 3 to 258 bytes from up to 32,768 bytes back, then gives the commonest results the shortest codes.</p>
+          <p>The sizes come from your browser's own DEFLATE. The coloured bytes come from a simplified copy that looks for repeats in the same way, but not in exactly the same places.</p>
+          <p>The standard says as much itself: FLAC removes repetition only in the very short term (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-1">section 1</a>).</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="others" data-section="others">
+      <div class="text">
+        <h2>11. The other lossless formats</h2>
+        <p>FLAC isn't the only format of its kind. Here are four more with open source code: <strong>WavPack</strong>, Apple's <strong>ALAC</strong>, <strong>TTA</strong> and <strong>Monkey's Audio</strong>.</p>
+        <p>They all do the same job, and all give back every sample, so size and speed are what set them apart. We tried each one on short clips from three recordings: the orchestra, and two pieces for solo piano.</p>
+        <p>The sizes are surprisingly close. They're all guessing the same next sample, and most of what's left is hiss, which nobody can guess. Monkey's Audio makes the smallest files, by trying much harder. The rest swap places: WavPack edges ahead of FLAC on the orchestra, and FLAC beats it on the piano.</p>
+        <p>But look at what that costs. With FLAC, all the hard work goes into making the file, and opening it is quick at any setting. With Monkey's Audio, opening is as slow as making. You make a file once and play it many times, perhaps on a phone's battery, so FLAC's bargain is a good one.</p>
+        <p class="hint">Switch <em>Speed of</em> to <em>Making a file</em> and see FLAC spread out: its slower levels search for longer. Then switch back, and they line up again.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>FLAC, WavPack and Monkey's Audio use BSD licences, and ALAC the Apache licence. Monkey's Audio only became open source in 2023. OptimFROG and TAK also do well on size, but their code isn't open, so they're left out.</p>
+          <p>We used flac 1.5.0, WavPack 5.9.0, Apple's own ALAC code, FFmpeg 6.1 for TTA, and an older Monkey's Audio, 3.99, as that's the one we could build here. Newer versions may be faster. Every file was opened again and checked, sample for sample.</p>
+          <p>Speeds are on one thread of one computer, so only compare them with each other. FLAC and WavPack can also use several threads. They were measured on each clip repeated for a while, so that starting the programs doesn't count. The 16-bit version was made from the 24-bit recording, with a little noise added to hide the rounding, as a CD would be.</p>
+          <p>Three clips of about ten seconds aren't a fair trial of anything. For that, see <a href="https://xiph.org/flac/comparison.pdf">Xiph's comparison</a>, which uses 43 CDs.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="opus" data-section="opus">
+      <div class="text">
+        <h2>12. FLAC against Opus</h2>
+        <p>Last of all, the other kind of squeezing. <strong>Opus</strong> makes files many times smaller than FLAC can, and it does it by changing the sound, in ways it hopes you won't notice.</p>
+        <p>How much does it change? Nearly every sample. Yet it may well sound the same to you. <em>Lost by Opus</em> plays what went missing.</p>
+        <p>So which should you use? To <strong>listen</strong>, Opus is hard to beat. To <strong>keep</strong>, use FLAC, because losses add up. Each time a lossy file is opened, edited and saved again, it's squeezed again, and loses a little more. A FLAC file can be copied for ever.</p>
+        <p class="hint">Set <em>Opus bitrate</em> to 32 and <em>Copies</em> to ten, and listen for what's happened to the strings. FLAC after ten copies is still the original.</p>
+        <p class="hint">The best of both: keep your music as FLAC, and make Opus files from it for your phone. If something better than Opus comes along, start again from the FLAC.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The Opus files were made beforehand with libopus, in stereo. For the ten copies, each was opened to 24-bit samples and squeezed again at the same bitrate. Your browser opens them here.</p>
+          <p>Opus works in fractions, not whole numbers. To count changed samples, we round its output to 24 bits, the same as the original. With numbers that fine, a sample can be changed and still be very close.</p>
+          <p>Everything in this section is in stereo, and the whole of “Original” is 24-bit.</p>
+          <p>To see how Opus decides what to leave out, read <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>. It ends with a <a href="https://greeky.org/sound-squeezed/#blind">blind test</a>, where you can find out how low you can go before you notice.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="next">That's FLAC: guess, write down the mistakes, and lose nothing. A playground with every setting is on its way. If you liked this, try <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>, about Opus, or <a href="https://greeky.org/helpful-noise/">Helpful Noise</a>, about why a little hiss can be a good thing.</p>
   </main>
 
   <footer class="site-footer">
@@ -231,7 +316,9 @@
       code</a> is on GitHub. FLAC is by <a href="https://xiph.org/flac/">Xiph.Org</a>, who had
       no part in this page. The voice is
       Linda Johnson, reading for <a href="https://librivox.org/">LibriVox</a>, from the
-      public-domain <a href="https://keithito.com/LJ-Speech-Dataset/">LJ Speech</a> collection.
+      public-domain <a href="https://keithito.com/LJ-Speech-Dataset/">LJ Speech</a> collection. The orchestra is the Czech National Symphony Orchestra,
+      from <a href="https://musopen.org/">Musopen</a>, and the piano is
+      Kimiko Ishizaka, from the <a href="https://opengoldbergvariations.org/">Open Goldberg Variations</a>. Both are in the public domain.
     </p>
   </footer>
 

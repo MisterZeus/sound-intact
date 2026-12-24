@@ -3,7 +3,7 @@
 //
 // A sound is { rate, bits, samples, sides, exact }. `samples` is one channel of whole numbers,
 // just as a file would hold them. If it's in stereo, `sides` holds [left, right].
-// `exact` means that the reader's file was read number for number.
+// `exact` means that the reader's file was read number for number. `down` is how much to turn it down to play it.
 
 import { away } from "./away.js";
 import { decode } from "./flac.js";
@@ -106,6 +106,32 @@ const close = () => music(true).map(side => recorded(side, 72)).map((side, i) =>
   return side.map((v, j) => v + own[j]);
 });
 
+/** The song as if by an over-keen producer: turned up until its peaks flatten out. */
+const squashed = side => side.map(v => Math.round(32000 * Math.tanh((v / 32768) * 9)));
+
+/** A beepy tune whose waves repeat exactly, as in old computer games. */
+function beeps() {
+  const samples = new Int32Array(LENGTH), notes = [84, 100, 126, 168, 126, 100, 84, 63, 75, 94, 112, 150, 112, 94, 75, 56], long = RATE / 8;
+  for (let i = 0; i < LENGTH; i++) {
+    const at = i % long, wave = notes[Math.floor(i / long) % notes.length];
+    if (at < long * 0.8) samples[i] = at % wave < wave / 2 ? 5000 : -5000;
+  }
+  return samples;
+}
+
+const plain = samples => ({ rate: RATE, bits: 16, samples });
+async function fetched(path) {
+  const file = await fetch(path);
+  if (!file.ok) throw new Error(`${path}: ${file.status}`);
+  return prepare(decode(new Uint8Array(await file.arrayBuffer())));
+}
+/** The orchestra with every number changed by f. */
+const orchestraAs = async (bits, f) => {
+  const { rate, samples, sides } = await getSound("orchestra");
+  return { rate, bits, samples: samples.map(f), sides: sides.map(side => side.map(f)) };
+};
+const to16 = v => Math.min(32767, (v + 128) >> 8);
+
 const made = {};
 export const SOUNDS = {
   music: { label: "Music, made in code", compose: () => {
@@ -118,15 +144,22 @@ export const SOUNDS = {
   } },
   voice: {
     label: "A voice",
-    make: async () => {
-      const file = await fetch("sounds/voice.flac");
-      if (!file.ok) throw new Error(`voice.flac: ${file.status}`);
-      return prepare(decode(new Uint8Array(await file.arrayBuffer())));
-    },
+    make: () => fetched("sounds/voice.flac"),
   },
+  orchestra: { label: "An orchestra, 24-bit", make: () => fetched("sounds/orchestra.flac") },
+  piano: { label: "A piano, 96,000 samples a second", make: () => fetched("sounds/piano.flac") },
+  orchestra16: { label: "The orchestra, cut to 16-bit", make: () => orchestraAs(16, to16) },
+  padded: { label: "The 16-bit one, padded to 24", make: () => orchestraAs(24, v => to16(v) * 256) },
+  loud: { label: "The music, squashed loud", compose: () => ({ ...plain(squashed(SOUNDS.music.compose().samples)), down: 0.35 }) },
+  noise: { label: "Pure noise", compose: () => {
+    const next = random(12);
+    return { ...plain(Int32Array.from({ length: LENGTH }, () => Math.floor(next() * 65536) - 32768)), down: 0.15 };
+  } },
+  silence: { label: "Silence", compose: () => plain(new Int32Array(LENGTH)) },
+  beeps: { label: "Beeps from an old game", compose: () => plain(beeps()) },
 };
 
-export const MENU = ["music", "voice"];
+export const MENU = ["music", "voice", "orchestra", "piano"];
 
 /** Up to 8 seconds of a decoded sound, starting where it does, with one channel made from both. */
 export function prepare({ rate, bits, channels, exact = false }) {

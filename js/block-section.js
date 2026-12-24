@@ -58,9 +58,9 @@ export class BlockSection extends SoundDemo {
 
   /** What each block costs, with the wave drawn over it. */
   drawBlocks(c, { frames }, samples, at, now) {
-    const [ctx, w, h] = prepare(this.chart("blocks")), peak = 16;
+    const [ctx, w, h] = prepare(this.chart("blocks")), { bits } = this.sound, peak = bits;
     const from = Math.max(0, Math.min(samples.length - WINDOW, at - WINDOW / 2)), x = i => ((i - from) / WINDOW) * w, y = v => h - 4 - (v / peak) * (h - 12);
-    sideAxis(ctx, c, w, [0, 4, 8, 12, 16].map(v => [y(v), v]));
+    sideAxis(ctx, c, w, [0, 1, 2, 3, 4].map(i => (i * peak) / 4).map(v => [y(v), v]));
     frames.forEach((f, k) => {
       const a = Math.max(0, x(f.start)), b = Math.min(w, x(f.start + f.n));
       if (b <= a) return;

@@ -12,7 +12,7 @@ export function colours(element) {
 const GUTTER = 54;  // room for "−32,768"
 export const FOOT = 20;  // room under a chart for its labels
 
-export function prepare(canvas) {
+export function prepare(canvas, gutter = GUTTER) {
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const cw = Math.max(1, Math.round(w * dpr)), ch = Math.max(1, Math.round(h * dpr));
@@ -21,8 +21,8 @@ export function prepare(canvas) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   ctx.lineJoin = "round";
-  ctx.translate(GUTTER, 0);
-  return [ctx, w - GUTTER, h];
+  ctx.translate(gutter, 0);
+  return [ctx, w - gutter, h];
 }
 
 /** A number as text, with commas and a proper minus sign. */
@@ -83,4 +83,24 @@ export function wave(ctx, at, from, n, [left, width], middle, scale, colour, thi
   ctx.beginPath();
   for (let i = 0; i < n; i++) ctx.lineTo(left + (i / (n - 1)) * width, middle - at(from + i) * scale);
   ctx.stroke();
+}
+
+/**
+ * Bars lying down, each under its own label. Rows are { label, value, note, colour, strong }: value is 0-1, or
+ * undefined if it isn't known yet. The space for a bar is `room` times longer than a value of 1.
+ */
+export function barList(canvas, c, rows, room = 1) {
+  const [ctx, w, h] = prepare(canvas, 0), tall = h / rows.length;
+  rows.forEach(({ label, value, note = "", colour, strong }, i) => {
+    const y = i * tall, wide = w - 16;
+    text(ctx, c, label, 8, y + 16, "left", strong ? c.fg : c.muted);
+    text(ctx, c, value === undefined ? "…" : note, w - 8, y + 16, "right", strong ? c.fg : c.muted);
+    ctx.fillStyle = c.faint;
+    ctx.fillRect(8, y + 22, wide / room, tall - 28);
+    if (value === undefined) return;
+    ctx.globalAlpha = strong ? 1 : 0.5;
+    ctx.fillStyle = colour;
+    ctx.fillRect(8, y + 22, Math.max(1, (value * wide) / room), tall - 28);
+    ctx.globalAlpha = 1;
+  });
 }
