@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound, Intact: an interactive guide to FLAC</title>
+  <meta name="description" content="See how FLAC makes sound files smaller without changing a single number: an interactive guide in plain English, making real FLAC files in your browser.">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' data: https://greeky.goatcounter.com; connect-src 'self' https://greeky.report-uri.com https://greeky.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <script type="text/json" id="csp-report-uri">
+  {"keys" : ["blockedURI", "columnNumber", "disposition", "documentURI", "effectiveDirective", "lineNumber", "originalPolicy", "referrer", "sample", "sourceFile", "statusCode", "violatedDirective"],
+  "reportUri" : "https://greeky.report-uri.com/r/d/csp/enforce"}
+  </script>
+  <script src="js/csp-report.js"></script>
+  <link rel="canonical" href="https://greeky.org/sound-intact/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://greeky.org/sound-intact/">
+  <meta property="og:title" content="Sound, Intact: an interactive guide to FLAC">
+  <meta property="og:description" content="See how FLAC makes sound files smaller without changing a single number: an interactive guide in plain English, making real FLAC files in your browser.">
+  <meta property="og:image" content="https://greeky.org/sound-intact/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A sound wave squeezed into half its width, then opened out again exactly as it was, beside the title Sound, Intact">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <!-- Every module main.js leads to, so they download together. Add new ones here. -->
+  <link rel="modulepreload" href="js/abbr-tips.js">
+  <link rel="modulepreload" href="js/address.js">
+  <link rel="modulepreload" href="js/away.js">
+  <link rel="modulepreload" href="js/charts.js">
+  <link rel="modulepreload" href="js/controls.js">
+  <link rel="modulepreload" href="js/demo.js">
+  <link rel="modulepreload" href="js/flac.js">
+  <link rel="modulepreload" href="js/hero.js">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/player.js">
+  <link rel="modulepreload" href="js/sections.js">
+  <link rel="modulepreload" href="js/sound-demo.js">
+  <link rel="modulepreload" href="js/sounds.js">
+  <link rel="modulepreload" href="js/there-and-back.js">
+  <link rel="modulepreload" href="js/wav.js">
+  <script data-goatcounter="https://greeky.goatcounter.com/count" async
+    src="https://gc.zgo.at/count.v5.js"
+    integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
+    crossorigin="anonymous"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath fill=%22%236a3fb0%22 d=%22M0 6h2v4H0zM3 2h2v12H3zM6 4h2v8H6zM9 1h2v14H9zM12 5h2v6h-2z%22/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="hero">
+  <a class="source-link" href="https://github.com/MisterZeus/sound-intact"><svg
+      aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor"
+        d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>Source code</a>
+    <h1>Sound, Intact</h1>
+    <div class="hero-card">
+      <p>How FLAC makes sound files smaller without changing a single number.</p>
+    </div>
+  </header>
+
+  <main>
+    <noscript><p class="no-js">This page's demos need JavaScript, which is switched off. You can still read the text.</p></noscript>
+    <details class="contents">
+      <summary>Contents</summary>
+      <nav aria-label="Contents">
+        <ol>
+          <li><a href="#raw">A lot of numbers</a></li>
+          <li><a href="#guess">Guess the next sample</a></li>
+          <li><a href="#measure">Made to measure</a></li>
+          <li><a href="#codes">Small numbers, short codes</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <section class="demo" id="raw" data-section="raw">
+      <div class="text">
+        <h2>1. A lot of numbers</h2>
+        <p>To a computer, sound is a list of whole numbers. A CD holds 44,100 of them for every second, on each side. Each number, or <abbr title="The height of the sound wave at one instant, stored as a number">sample</abbr>, takes 16 <abbr title="Binary digits: ones and zeros. Eight make a byte">bits</abbr>. That's about 10 MB a minute in stereo.</p>
+        <p><strong>FLAC</strong> stores the same sound in less space, often between half and two thirds. And when you open the file, you get <em>every number back, exactly as it was</em>. Nothing is rounded, and nothing is left out because you probably wouldn't hear it.</p>
+        <p>That makes it the opposite of Opus, the subject of <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>. Opus throws most of the sound away, and is clever about what you'll miss. FLAC isn't allowed to throw away anything. So where does the saving come from? That's what this page is about.</p>
+        <p class="hint">Press <em>Play Sound</em> and switch between the versions. <em>From FLAC</em> has been made into a real FLAC file and opened again. <em>Difference</em> is one taken away from the other, so you should hear nothing at all.</p>
+        <p class="hint"><em>Download .flac</em> saves the file. It should open in most music players.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>FLAC stands for Free Lossless Audio Codec. Josh Coalson began it in 2000, and it joined <a href="https://xiph.org/flac/">Xiph.Org</a> in 2003. Since December 2024 it has had a formal standard, <a href="https://www.rfc-editor.org/rfc/rfc9639.html">RFC 9639</a>. The links in these boxes go to its sections.</p>
+          <p>This page has its own FLAC encoder and decoder, written from the standard. Every number shown comes from them, and other players can open the files they make. For now, everything is in one channel.</p>
+          <p>A FLAC file also carries an MD5 checksum of the original samples (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2">section 8.2</a>). It's a fingerprint, so a decoder can tell whether it really did get everything back.</p>
+          <p>The music was made in code, with a hiss added that's too faint to hear. Every real recording has some hiss, and it can't be guessed, so it takes up a lot of any FLAC file. Without it, this music would shrink more than real music does. Quiet recordings shrink more, and loud, noisy ones less. Try one of yours.</p>
+          <p>While anything plays, we add a very low rumble at −60 dB, which should be too faint to hear. Some headphone adapters switch off in silence and miss the start of the next sound, and this is there to keep them awake.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="guess" data-section="guess">
+      <div class="text">
+        <h2>2. Guess the next sample</h2>
+        <p>Sound waves are mostly smooth. If you know the last few samples, you can make a fair guess at the next one. The simplest guess is “same again”. A better one is to carry on in a <strong>straight line</strong>: if the wave just went up by 10, guess that it goes up by 10 again.</p>
+        <p>FLAC stores only how <strong>wrong</strong> each guess was. A sample might be 9,214, but if the guess was 9,200, then 14 is all it needs to write down.</p>
+        <p>Here's why nothing gets lost. The decoder already has the samples before this one, exactly. So it makes the same guess, adds the mistake, and gets the real number. Then it does the next one. A bad guess doesn't spoil anything. It only takes more room.</p>
+        <p class="hint">Step <em>Guess</em> from <em>Always nought</em> to <em>Bendier curve</em>, and watch the typical mistake. Bendier isn't always better: a guess that follows every wiggle also follows the noise.</p>
+        <p class="hint">Play <em>Mistakes</em>, which have been turned up. Now try <em>A voice</em>. You may still catch the words.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>These five are the fixed predictors (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2.5">section 9.2.5</a>). Order 1 guesses a, the last sample. Order 2 guesses 2a − b, order 3 guesses 3a − 3b + c, and order 4 guesses 4a − 6b + 4c − d. They need no multiplying to speak of, which made them handy for slow computers.</p>
+          <p>The mistakes are called the residual. The first few samples have nothing before them to guess from, so they're stored whole. These are the warm-up samples.</p>
+          <p>Opus guesses samples too, in its speech path. But it then rounds the mistakes, and that's where its losses come in. FLAC keeps them whole.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="measure" data-section="measure">
+      <div class="text">
+        <h2>3. Made to measure</h2>
+        <p>A straight line knows nothing about <em>this</em> sound. A flute, a drum and a voice each wiggle in their own way, so FLAC can also work out a guess made to measure.</p>
+        <p>It cuts the sound into <strong>blocks</strong>, here of 4,096 samples, about a tenth of a second. For each block it finds the best recipe: so much of the last sample, less so much of the one before, and so on. These amounts are called <strong>weights</strong>.</p>
+        <p>The decoder can't work out the weights, because it hasn't got the sound yet. So they have to go in the file, and that costs bits. More weights give smaller mistakes but a longer list. In the lower chart, FLAC is looking for the shortest bar.</p>
+        <p class="hint">Slide <em>Looks back at</em> up from 1. The bars drop quickly at first, then level off, and may creep back up as the weights (green) start to cost more than they save.</p>
+        <p class="hint">Move <em>Moment</em> about. Where a sound starts suddenly, no recipe does well. Where a bar isn't below the dashed line, the best simple guess from section 2 is just as good, and FLAC would use that.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>This is linear prediction, or LPC (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2.6">section 9.2.6</a>). FLAC allows up to 32 weights. Files meant to play anywhere stop at 12, for sounds of up to 48,000 samples a second (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-7">section 7</a>). So the longer settings here are only to show why.</p>
+          <p>The best weights come from comparing the block with itself, moved along by 1 sample, 2 samples and so on. The maths is called the Levinson–Durbin recursion.</p>
+          <p>Weights aren't whole numbers, but computers can disagree about the last digit of a fraction, and here one digit out would ruin everything after it. So FLAC turns the weights into whole numbers, and says how far to shift the answer back down. In this music each one takes 12 bits. Then every decoder gets exactly the same guess.</p>
+          <p>For each block, this page's encoder tries every simple guess and every number of weights up to 12, and keeps the smallest. <em>File, best of each</em> is the result. The other two sizes stick to one kind of guess all the way through.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="codes" data-section="codes">
+      <div class="text">
+        <h2>4. Small numbers, short codes</h2>
+        <p>Smaller mistakes don't save anything by themselves. Written in the usual way, 14 takes 16 bits, just as 9,214 does. So the last step is a way of writing numbers where small ones are <strong>short</strong>.</p>
+        <p>First, get rid of minus signs by folding them in: 0, −1, 1, −2, 2 become 0, 1, 2, 3, 4. Then set aside a fixed number of bits for the low part of each number. Whatever is left over is counted out in noughts, with a 1 to say “stop”.</p>
+        <p>Set aside too few bits, and big mistakes turn into long strings of noughts. Set aside too many, and small ones waste space. The best choice depends on the size of the mistakes, so FLAC picks one to suit.</p>
+        <p class="hint">Untick <em>Pick the best</em>, then slide <em>Bits set aside</em> both ways and watch the codes grow. Each step too low nearly doubles the noughts, but each step too high only wastes about one bit.</p>
+        <p class="hint">Press <em>Play Sound</em>. The best choice jumps up with each burst of the shaker, which is hard to guess, and falls back between them.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>These are Rice codes (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2.7">section 9.2.7</a>), named after Robert Rice. They suit mistakes well, because small ones are common and big ones rare. The number of bits set aside is the Rice parameter, k.</p>
+          <p>Mistakes can change size within a block. So FLAC can split it into 2, 4, 8 or more equal parts, each with its own k. The figure for the block in parts includes the bits for those labels, which is why splitting isn't always worth it.</p>
+          <p>There's no table to look anything up in, so decoding is quick and simple. The files don't need one either.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="next">That's the heart of FLAC: guess, then write down the mistakes. More sections are on the way. For the other kind of squeezing, where the sound does change, see <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Made by <a href="https://greeky.org/">Greeky</a>, along with some other
+      small tools. The <a href="https://github.com/MisterZeus/sound-intact">source
+      code</a> is on GitHub. FLAC is by <a href="https://xiph.org/flac/">Xiph.Org</a>, who had
+      no part in this page. The voice is
+      Linda Johnson, reading for <a href="https://librivox.org/">LibriVox</a>, from the
+      public-domain <a href="https://keithito.com/LJ-Speech-Dataset/">LJ Speech</a> collection.
+    </p>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
