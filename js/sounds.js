@@ -37,9 +37,9 @@ function bandpass(centre, q) {
 
 /**
  * Four bars of made-up music, as [left, right]: plucked notes, a bass, a drum and a shaker.
- * The notes swap sides, each with an echo on the other, and the shaker is on the right.
+ * `alike` puts everything nearer the middle, as in most songs. The notes swap sides, each with an echo on the other, and the shaker is on the right.
  */
-function music() {
+function music(alike = false) {
   const middle = new Float32Array(LENGTH), left = new Float32Array(LENGTH), right = new Float32Array(LENGTH);
   const shaker = new Float32Array(LENGTH), next = random(5);
   const add = (out, at, seconds, f) => {
@@ -81,9 +81,10 @@ function music() {
     }
   });
   const late = Math.round(RATE * 0.375);
+  const [close, across, echo] = alike ? [0.53, 0.47, 0.06] : [0.72, 0.28, 0.25];
   const mix = (near, far, shake) => near.map((v, i) =>
-    middle[i] + 0.72 * v + 0.28 * far[i] + 0.25 * far[(i - late + LENGTH) % LENGTH] + shake * shaker[i]);
-  const sides = [mix(left, right, 0.1), mix(right, left, 0.9)];
+    middle[i] + close * v + across * far[i] + echo * far[(i - late + LENGTH) % LENGTH] + shake * shaker[i]);
+  const sides = alike ? [mix(left, right, 0.48), mix(right, left, 0.52)] : [mix(left, right, 0.1), mix(right, left, 0.9)];
   let peak = 0;
   for (const side of sides) for (const v of side) peak = Math.max(peak, Math.abs(v));
   return sides.map(side => side.map(v => (v * 0.7) / peak));
@@ -93,16 +94,26 @@ function music() {
  * As 16-bit whole numbers, with a hiss too faint to hear (about -64 dB). Real recordings always have
  * some, and it's what FLAC spends most of its bits on. Without it this music would shrink too well.
  */
-function recorded(side, seed) {
-  const next = random(seed), hiss = () => 20 * Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next());
+function recorded(side, seed, loud = 20) {
+  const next = random(seed), hiss = () => loud * Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next());
   return Int32Array.from(side, v => Math.round(v * 32767 + hiss()));
 }
 const both = (a, b) => a.map((v, i) => (v + b[i]) >> 1);
+
+/** Some of the hiss is on both sides and some isn't, as when a singer's microphone is mixed into the middle. */
+const close = () => music(true).map(side => recorded(side, 72)).map((side, i) => {
+  const own = recorded(new Float32Array(side.length), 73 + i, 8);
+  return side.map((v, j) => v + own[j]);
+});
 
 const made = {};
 export const SOUNDS = {
   music: { label: "Music, made in code", compose: () => {
     const sides = music().map((side, i) => recorded(side, 70 + i));
+    return { rate: RATE, bits: 16, samples: both(...sides), sides };
+  } },
+  close: { label: "Music, with sides alike", compose: () => {
+    const sides = close();
     return { rate: RATE, bits: 16, samples: both(...sides), sides };
   } },
   voice: {

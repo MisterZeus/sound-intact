@@ -9,7 +9,8 @@ export function colours(element) {
     accent: get("accent"), second: get("second"), third: get("third"), font: style.fontFamily };
 }
 
-const GUTTER = 48;  // room for "−32,768"
+const GUTTER = 54;  // room for "−32,768"
+export const FOOT = 20;  // room under a chart for its labels
 
 export function prepare(canvas) {
   const dpr = window.devicePixelRatio || 1;

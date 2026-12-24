@@ -24,7 +24,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SECTIONS = ("raw", "guess", "measure", "codes")
+SECTIONS = ("raw", "guess", "measure", "codes", "blocks", "stereo", "file", "damage")
 VOICE = ROOT / "sounds" / "voice.flac"
 CHECKS = []
 
@@ -172,6 +172,65 @@ def text_matches_the_numbers(b):
     assert got["folded"] == [0, 1, 2, 3, 4] and got["back"] == [0, -1, 1, -2, 2] and got["precision"] == 12
 
 
+@check
+def block_lengths_as_the_text_says(b):
+    """Section 5: the best length is in the middle, and shorter for the voice than for the music."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const voice = await s.getSound('voice'), lengths = [512, 1024, 2048, 4096, 8192, 16384];
+      const sizes = x => lengths.map(block => F.encode({ rate: x.rate, bits: 16, channels: [x.samples ?? x.channels[0]] }, { block }).file.length);
+      return [sizes(one), sizes(voice)];""")
+    best = [x.index(min(x)) for x in got]
+    assert 0 < best[1] < best[0] < 5, got
+
+
+@check
+def stereo_as_the_text_says(b):
+    """Section 6: sharing helps when the sides are alike, hardly at all when they aren't, and the voice's second side is nearly free."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const close = await s.getSound('close'), voice = await s.getSound('voice'), out = {};
+      for (const [name, x] of Object.entries({ close: close.sides, wide: music.channels, voice: [voice.samples, voice.samples] })) {
+        const { frames, file } = F.encode({ rate: 44100, bits: 16, channels: x });
+        const apart = frames.reduce((a, f) => a + f.costs.left + f.costs.right, 0) / 8;
+        out[name] = [1 - file.length / apart, frames.filter(f => f.layout === 1).length / frames.length];
+      }
+      const hum = x => { let e = 0; for (let i = 0; i < 2000; i++) e += Math.abs(x[i]); return e; }, [l, r] = close.sides;
+      return { ...out, drum: hum(l.map((v, i) => v - r[i])) / hum(l) };""")
+    assert got["close"][0] > 0.08 and got["wide"][0] < 0.02 and got["wide"][1] > 0.2, got
+    assert abs(got["voice"][0] - 0.5) < 0.01 and got["drum"] < 0.15, got
+
+
+@check
+def rescue_only_loses_what_was_hit(b):
+    """Section 8: every damaged block is noticed, and every other one is perfect. Ignoring it gives small errors and big ones."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const { flipBits } = await import('./js/damage-section.js'), { file, frames } = F.encode(one), x = one.channels[0], worst = [];
+      for (let turn = 0; turn < 12; turn++) {
+        const bad = flipBits(file, 6, turn), hit = new Set();
+        bad.forEach((v, i) => { if (v !== file[i]) hit.add(frames.findIndex(f => f.from + f.size > i)); });
+        for (const careless of [false, true]) {
+          const { channels: [y], lost } = F.rescue(bad, 4096, careless);
+          if (lost.join() !== [...hit].sort((a, b) => a - b).join()) return `turn ${turn}: hit ${[...hit]}, noticed ${lost}`;
+          for (let i = 0; i < x.length; i++) if (!hit.has(Math.floor(i / 4096)) && x[i] !== y[i]) return `turn ${turn}: sample ${i} changed`;
+          if (careless) for (const k of lost) { let e = 0; for (let i = k * 4096; i < Math.min(x.length, k * 4096 + 4096); i++) e = Math.max(e, Math.abs(x[i] - y[i])); worst.push(e); }
+        }
+      }
+      return worst;""")
+    assert isinstance(got, list), got
+    assert min(got) < 5 and max(got) > 15000, f"errors from {min(got)} to {max(got)}"
+
+
+@check
+def every_byte_is_explained(b):
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const { partOfBytes } = await import('./js/file-section.js'), bad = [];
+      const { file, frames } = F.encode(one);
+      frames.forEach((f, k) => { const p = partOfBytes(f), label = f.marks[0][1] / 8;
+        if (p.length !== f.size || f.marks.at(-1)[1] !== f.size * 8 || p.at(-1) !== 'check' || p[label] !== 'kind') bad.push(k);
+        if (F.crc8(file, f.from, f.from + label - 1) !== file[f.from + label - 1]) bad.push('label ' + k); });
+      return bad;""")
+    assert not got, got
+
+
 # --- the page -----------------------------------------------------------------------
 
 @check
@@ -219,6 +278,40 @@ def controls_do_something(b):
         real, guess, wrong = (float(out(page, "guess", k).replace(",", "").replace("\u2212", "-")) for k in ("real", "guess", "wrong"))
         assert real == guess + wrong, "guess and mistake should add up"
     assert len(set(typical)) == 5, typical
+
+
+@check
+def file_and_damage_controls(b):
+    page = b.open()
+    visit(page, "file")
+    assert page.locator("#file .bytes i").count() > 100 and "FF F8" in page.text_content("#file .meanings")
+    page.select_option("#file select[id^=ctl-view-]", "start")
+    page.wait_for_timeout(300)
+    assert page.locator("#file .bytes i").count() == 42 and page.text_content("#file .bytes").startswith("664C6143")
+    visit(page, "damage")
+    at = lambda: page.input_value("#damage input[id^=ctl-at-]")
+    assert out(page, "damage", "this") == "damaged"
+    first = at()
+    page.locator("#damage button:has-text('Next damage')").click()
+    page.wait_for_timeout(300)
+    assert at() != first and out(page, "damage", "this") == "damaged"
+    page.locator("#damage button:has-text('Flip other bits')").click()
+    page.wait_for_timeout(1200)
+    assert out(page, "damage", "this") == "damaged"
+
+
+@check
+def block_sizes_fill_in(b):
+    page = b.open()
+    visit(page, "blocks")
+    first = drawn(page, "#blocks [data-chart=sizes]")
+    page.wait_for_timeout(9000)
+    assert drawn(page, "#blocks [data-chart=sizes]") != first
+    sizes = []
+    for i in range(6):
+        set_range(page, "blocks", "block", i)
+        sizes.append(out(page, "blocks", "all"))
+    assert len(set(sizes)) >= 5, sizes
 
 
 @check

@@ -12,6 +12,12 @@
   --third: #0a7d68;           /* and a third: 4.9:1 on --bg */
   --faint: #ebe6f3;           /* shading behind charts */
   --grid: #8888904d;          /* see-through lines across charts */
+  /* The parts of a file (section 7). Always beside a label. */
+  --part-label: #257de0;
+  --part-kind: #f47230;
+  --part-first: #00b894;
+  --part-weights: #f2a600;
+  --part-mistakes: #ee7fac;
   color-scheme: light dark;   /* native controls follow light/dark mode */
   --radius: 12px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -33,6 +39,11 @@
     --third: #2fb894;
     --faint: #2d2838;
     --grid: #a0a0aa4d;
+    --part-label: #338ced;
+    --part-kind: #e76624;
+    --part-first: #00a888;
+    --part-weights: #d28e05;
+    --part-mistakes: #e24d8b;
   }
 }
 
@@ -170,6 +181,26 @@ th { font-weight: 400; color: var(--muted); }
 .key.rest { background: var(--accent); }
 .legend { margin: 0; text-align: center; }
 
+/* --- the file, byte by byte --- */
+.bytes { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.75rem, 1fr)); gap: 3px; align-content: start;
+  height: 15rem; padding: 0.5rem; overflow-y: auto; scrollbar-width: thin;  /* always the same height, so nothing below moves */
+  scrollbar-color: var(--control-border) transparent; border: 1px solid var(--line); border-radius: var(--radius);
+}
+.bytes i {
+  font: 600 0.8rem/1.9 ui-monospace, "Roboto Mono", Menlo, monospace; text-align: center; border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--part) 18%, var(--bg)); border-bottom: 4px solid var(--part);
+}
+.bytes .gap { grid-column: 1 / -1; font: 0.85rem/1.9 inherit; font-family: inherit; color: var(--muted); background: none; border: 0; }
+.key[class*="part-"] { background: var(--part); }
+.part-label { --part: var(--part-label); }
+.part-kind { --part: var(--part-kind); }
+.part-first { --part: var(--part-first); }
+.part-weights { --part: var(--part-weights); }
+.part-mistakes { --part: var(--part-mistakes); }
+.part-check, .part-spare { --part: var(--muted); }
+.meanings th { width: 7.5rem; padding-left: 0; text-align: left; font-family: ui-monospace, "Roboto Mono", Menlo, monospace; color: var(--fg); }
+.meanings th, .meanings td { white-space: normal; text-align: left; vertical-align: top; }
+
 /* --- explained terms (js/abbr-tips.js) --- */
 abbr[title] { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.15em; cursor: help; }
 .abbr-tip {
@@ -178,6 +209,6 @@ abbr[title] { text-decoration: underline dotted; text-decoration-thickness: 1px;
   font-size: 0.85rem; line-height: 1.4; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 @media (forced-colors: active) {
-  .key, .sizes i { forced-color-adjust: none; }
+  .bytes i, .key, .sizes i { forced-color-adjust: none; }
   .versions button[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
 }

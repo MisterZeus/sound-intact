@@ -7,7 +7,7 @@ number. It makes real `.flac` files in the browser. Sibling to
 [Colour Dots](https://github.com/MisterZeus/colour-dots) and
 [Helpful Noise](https://github.com/MisterZeus/helpful-noise).
 
-Sections 1 to 4 are built. See [PLAN.md](PLAN.md) for the rest. Its address will be
+Sections 1 to 8 are built. See [PLAN.md](PLAN.md) for the rest. It's at
 <https://greeky.org/sound-intact/>.
 
 No build step. ES modules need HTTP, so to run it locally:
@@ -23,7 +23,9 @@ python3 -m http.server
 |---|---|
 | `js/main.js` | What each section starts with |
 | `js/flac.js` | FLAC: the encoder and decoder, written from [RFC 9639](https://www.rfc-editor.org/rfc/rfc9639.html). No DOM, no dependencies |
-| `js/sections.js` | The sections |
+| `js/sections.js` | Sections 1 to 4, and what other sections share |
+| `js/block-section.js`, `js/stereo-section.js` | Sections 5 and 6: block lengths, and left against right |
+| `js/file-section.js`, `js/damage-section.js` | Sections 7 and 8: a frame byte by byte, and flipped bits |
 | `js/there-and-back.js` | A sound into a file, and out again |
 | `js/away.js`, `js/away-worker.js` | Does that, and makes the music, on another thread, so that sliders stay free |
 | `js/demo.js`, `js/sound-demo.js` | Shared by all sections: controls, versions, playing, the reader's own sound |
