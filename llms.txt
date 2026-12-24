@@ -1,0 +1,15 @@
+# Sound, Intact
+
+> An interactive, scrollable page that shows how FLAC makes sound files smaller without changing a single number, in plain English. Free, makes real .flac files in the browser, no sign-up.
+
+Each section has a live demo that can be played. So far it covers putting a sound into a FLAC file and getting every sample back, guessing each sample from the ones before (fixed predictors), guesses worked out for each block (linear prediction), and writing small numbers in few bits (Rice codes). More sections are planned. Readers can use music, a voice, their own file or their microphone. Optional fold-outs give the real terms and link to RFC 9639.
+
+## Links
+
+- [Sound, Intact](https://greeky.org/sound-intact/): The page itself.
+- [Source code](https://github.com/MisterZeus/sound-intact): GitHub repository.
+- [Sound, Squeezed](https://greeky.org/sound-squeezed/): The same kind of page about Opus, which is lossy.
+
+## Optional
+
+- [Greeky's other tools](https://greeky.org/llms.txt)

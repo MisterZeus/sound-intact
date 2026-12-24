@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Source for ../og-image.png (the link-preview image). To regenerate: open this in a 1200x630 window and take a screenshot. -->
+<html lang="en"><head><meta charset="utf-8"><title>Link-preview image</title>
+<style>
+  html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fbfaf7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  h1{position:absolute;left:60px;top:52px;margin:0;font-size:112px;letter-spacing:-0.035em;line-height:1;color:#6a3fb0}
+  p{position:absolute;left:64px;bottom:92px;margin:0;font-size:32px;color:#1d1d1f}
+  .url{position:absolute;left:64px;bottom:46px;font-size:24px;color:#6a3fb0;font-weight:600}
+  svg{position:absolute;left:0;top:190px}
+</style></head>
+<body>
+<h1>Sound, Intact</h1>
+<svg width="1200" height="270" fill="#6a3fb0"></svg>
+<p>How FLAC makes sound files smaller without changing a single number.</p>
+<div class="url">greeky.org/sound-intact</div>
+<script>
+  let s = "";
+  const wave = (from, wide) => {
+    for (let i = 0; i < 48; i++) {
+      const h = 14 + 210 * Math.abs(Math.sin(i * 0.23) * Math.sin(i * 0.071 + 0.7)), step = wide / 48;
+      s += `<rect x="${from + i * step}" y="${135 - h / 2}" width="${step * 0.56}" height="${h}"/>`;
+    }
+  };
+  const arrow = x => (s += `<path d="M${x} 126h28v-13l24 22-24 22v-13h-28z"/>`);
+  wave(64, 390); arrow(468); wave(538, 160); arrow(712); wave(782, 390);
+  document.querySelector("svg").innerHTML = s;
+</script>
+</body></html>
