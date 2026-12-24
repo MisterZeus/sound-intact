@@ -24,7 +24,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SECTIONS = ("raw", "guess", "measure", "codes", "blocks", "stereo", "file", "damage", "limits", "zip", "others", "opus")
+SECTIONS = ("raw", "guess", "measure", "codes", "blocks", "stereo", "file", "damage", "limits", "zip", "others", "opus", "playground")
 VOICE = ROOT / "sounds" / "voice.flac"
 CHECKS = []
 
@@ -111,7 +111,7 @@ def everything_comes_back(b):
         alike: { rate: 37123, bits: 16, channels: [wave, wave.map(v => v + 1)] }, deep: { rate: 96000, bits: 24, channels: [make(i => 8388607 * Math.sin(i / 9)), make(() => (next() * 2 - 1) * 8388607)] },
         padded: { rate: 44100, bits: 24, channels: [wave.map(v => v * 256)] }, short: { rate: 44100, bits: 16, channels: [wave.slice(0, 3)] } };
       const bad = [];
-      for (const [name, sound] of Object.entries(kinds)) for (const o of [{}, { simple: true }, { exactly: 32 }, { block: 1000 }]) {
+      for (const [name, sound] of Object.entries(kinds)) for (const o of [{}, { simple: true }, { exactly: 32 }, { block: 1000 }, { nought: true, splits: 0 }, { apart: true, weights: 3 }]) {
         const back = F.decode(F.encode(sound, o).file);
         if (!same(sound, back) || !back.intact || back.rate !== sound.rate || back.bits !== sound.bits) bad.push(name + JSON.stringify(o));
       }
@@ -319,6 +319,46 @@ def best_setting_is_the_best(b):
           return c.indexOf(Math.min(...c));""" % (sound, at))
         assert out(page, "codes", "best").startswith(f"{best},"), f"{sound}: {best}, not {out(page, 'codes', 'best')}"
         assert page.input_value("#codes input[id^=ctl-k-]") == str(best)
+
+
+@check
+def playground_as_the_text_says(b):
+    """Pushing every setting saves little on most sounds, and each kind of guessing beats the one before."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const out = {};
+      for (const k of ['music', 'voice', 'orchestra']) { const x = await s.getSound(k), y = { rate: x.rate, bits: x.bits, channels: [x.samples] }, size = o => F.encode(y, o).file.length;
+        const usual = size({}), pushed = Math.min(...[1024, 2048, 4096].map(block => size({ block, weights: 24 })));
+        out[k] = [size({ nought: true }), size({ simple: true }), usual, pushed / usual]; }
+      return out;""")
+    for k, (nought, simple, usual, pushed) in got.items():
+        assert nought > simple * 1.05 > usual and 0.95 < pushed <= 1, got
+
+
+@check
+def playground_links_and_download(b):
+    page = b.open("#playground?s=voice&v=original&c=1&g=simple&w=7&b=1024&p=2&junk=1")
+    page.wait_for_timeout(1500)
+    visit(page, "playground")
+    value = lambda key: page.input_value(f"#playground [id^=ctl-{key}-]")
+    assert (value("sound"), value("channels"), value("guessing"), value("weights"), value("block"), value("splits")) == ("voice", "1", "simple", "7", "1", "2")
+    assert page.locator("#playground input[id^=ctl-weights-]").is_disabled()
+    assert out(page, "playground", "changed") == "0" and out(page, "playground", "anywhere") == "yes"
+    set_range(page, "playground", "block", 5)
+    page.wait_for_timeout(400)
+    assert "b=16384" in page.url and out(page, "playground", "anywhere").startswith("maybe not")
+    with page.expect_download() as d:
+        page.locator("#playground button:has-text('Download')").click()
+    if shutil.which("ffmpeg"):
+        path = Path(tempfile.mkdtemp()) / "x.flac"
+        d.value.save_as(path)
+        pcm = lambda f: subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-f", "s16le", "-"], check=True, capture_output=True).stdout
+        assert pcm(path) in pcm(VOICE), "the download isn't the voice"
+    page.eval_on_selector("#raw", "e => e.scrollIntoView()")
+    page.wait_for_timeout(400)
+    assert "#" not in page.url, "the settings should leave the address with the playground"
+    bad = b.open("#playground?s=nope&c=9&g=x&w=99&b=5&p=-1")
+    visit(bad, "playground")
+    assert bad.input_value("#playground [id^=ctl-weights-]") == "12" and bad.input_value("#playground [id^=ctl-sound-]") == "music"
 
 
 # --- the page -----------------------------------------------------------------------

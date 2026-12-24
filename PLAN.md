@@ -3,7 +3,7 @@
 A scrollable, interactive web page that shows how FLAC makes sound smaller and gives
 every number back, in plain English.
 
-> Status: live. Sections 1 to 12 built, 2026-12-24.
+> Status: live. All sections and the playground built, 2026-12-24.
 
 Address: <https://greeky.org/sound-intact/>. Based on
 [Sound, Squeezed](https://github.com/MisterZeus/sound-squeezed), whose style and code it follows.
@@ -45,10 +45,7 @@ Address: <https://greeky.org/sound-intact/>. Based on
 10. **FLAC against ZIP.** The browser's own DEFLATE, and a tune that ZIP wins.
 11. **The other lossless formats.** WavPack, ALAC, TTA and Monkey's Audio: size against speed.
 12. **FLAC against Opus.** What each changes, and copies of copies.
-
-### To come
-
-- **Playground.** Every setting, links, downloads.
+- **Playground.** Every setting, links and `.flac` downloads.
 
 ## 4. Technical notes
 
@@ -83,6 +80,8 @@ Address: <https://greeky.org/sound-intact/>. Based on
   predates its open licence, which came with 10.18 in 2023. Redo it if a newer version can be built. All nine minutes of *Egmont* gave the same picture.
 - **Section 12's Opus files** were made with FFmpeg's libopus from the 24-bit clip, in stereo, at 32, 64 and 128 kb/s. For the tenth copies, each was decoded to 24-bit WAV and
   encoded again. The page has no WebAssembly, so it doesn't make them itself.
+- **The playground** compares each result with the usual settings (4,096 samples, up to 12 weights, up to 64 parts), made in the background. Its links use
+  `js/address.js`, as in the sibling projects. “Plays anywhere” is the streamable subset (section 7 of the standard).
 - **Section 3's three sizes** are all simple, all made to measure with the chosen number of weights, and the best for each block.
 
 ## 5. The recordings
@@ -111,4 +110,5 @@ nothing above about 20,000 Hz but a flat, faint hiss. The Aria was only used for
 | 3 | Sections 5 to 8 | Built |
 | 4 | Listen to them all on a phone, and adjust | |
 | 5 | Sections 9 to 12 | Built |
-| 6 | Playground, and an entry on greeky.org | |
+| 6 | Playground | Built |
+| 7 | An entry on greeky.org | |

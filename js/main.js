@@ -2,7 +2,7 @@
 // write its prose in index.html and add an entry here.
 
 import { initAbbrTips } from "./abbr-tips.js";
-import { keepPlace } from "./address.js";
+import { keepPlace, openedAfresh, watchPlayground } from "./address.js";
 import { BlockSection, LENGTHS } from "./block-section.js";
 import { DamageSection } from "./damage-section.js";
 import { number } from "./demo.js";
@@ -10,6 +10,7 @@ import { LimitsSection, KINDS } from "./limits-section.js";
 import { OpusSection } from "./opus-section.js";
 import { OthersSection } from "./others-section.js";
 import { ZipSection, ZIP_HTML } from "./zip-section.js";
+import { GUESSING, Playground } from "./playground.js";
 import { FileSection, FILE_HTML, FILE_READOUT } from "./file-section.js";
 import { initHero } from "./hero.js";
 import { CodeSection, CODES_HTML, GUESSES, MeasureSection, RawSection, RAW_HTML, SimpleSection } from "./sections.js";
@@ -142,12 +143,35 @@ const SECTIONS = {
     readout: [["raw", "Original"], ["flac", "As FLAC"], ["opus", "As Opus"], ["same", "Samples FLAC changed"], ["changed", "Samples Opus changed"]],
     state: { ...start, sound: "orchestra", at: 0.75, method: "opus", bitrate: "64", copies: "1" },
   },
+  playground: {
+    type: Playground,
+    stereo: true,
+    sounds: ["music", "close", "voice", "orchestra", "piano", "loud", "beeps", "noise"],
+    versions: { original: "Original", flac: "From FLAC", difference: "Difference" },
+    charts: [{ name: "whole", side: "Bits for each sample, block by block", label: "What each block costs, all through the sound", caption: `Two channels sit one on top of the other.<br><span class="nowrap"><span class="key accent"></span>Made to measure</span> <span class="nowrap"><span class="key third"></span>Simple</span> <span class="nowrap"><span class="key second"></span>Stored whole</span> <span class="nowrap"><span class="key grey"></span>One number</span>` }],
+    controls: [
+      { kind: "select", key: "channels", label: "Channels", options: [["1", "One"], ["2", "Two, sharing where it helps"], ["apart", "Two, kept apart"]] },
+      { kind: "select", key: "guessing", label: "Guessing", options: GUESSING },
+      { kind: "range", key: "weights", label: "Looks back at", min: 1, max: 32, format: v => `up to ${v}` },
+      { kind: "range", key: "block", label: "Block length", min: 0, max: LENGTHS.length - 1, toSlider: v => LENGTHS.indexOf(v), fromSlider: i => LENGTHS[i], format: number },
+      { kind: "range", key: "splits", label: "Parts in a block", min: 0, max: 6, format: v => (v ? `up to ${2 ** v}` : "1") },
+    ],
+    readout: [["size", "As FLAC"], ["raw", "Original"], ["each", "Bits for each sample"], ["changed", "Samples changed"], ["usual", "Against the usual"], ["took", "Time to make"], ["anywhere", "Plays anywhere"]],
+    own: true,
+    state: { ...start, method: "flac", channels: "2", guessing: "made", weights: 12, block: 4096, splits: 6 },
+  },
 };
 
 initHero(document.querySelector(".hero"));
+let playground;
 for (const root of document.querySelectorAll(".demo")) {
   const config = SECTIONS[root.dataset.section];
-  new config.type(root, config);
+  const demo = new config.type(root, config);
+  if (root.id === "playground") playground = demo;
 }
+const section = document.getElementById("playground");
+if (playground.loadFromAddress() && openedAfresh()) section.scrollIntoView();
+addEventListener("hashchange", () => { if (playground.loadFromAddress()) section.scrollIntoView(); });
+watchPlayground(section);
 keepPlace();
 initAbbrTips({ focusable: ".text abbr" });
