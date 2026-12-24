@@ -41,6 +41,7 @@
   <link rel="modulepreload" href="js/others-data.js">
   <link rel="modulepreload" href="js/others-section.js">
   <link rel="modulepreload" href="js/player.js">
+  <link rel="modulepreload" href="js/playground.js">
   <link rel="modulepreload" href="js/queue.js">
   <link rel="modulepreload" href="js/sections.js">
   <link rel="modulepreload" href="js/sound-demo.js">
@@ -85,6 +86,7 @@
           <li><a href="#others">The other lossless formats</a></li>
           <li><a href="#opus">FLAC against Opus</a></li>
         </ol>
+        <p><a href="#playground">Playground</a></p>
       </nav>
     </details>
 
@@ -306,7 +308,25 @@
       </div>
     </section>
 
-    <p class="next">That's FLAC: guess, write down the mistakes, and lose nothing. A playground with every setting is on its way. If you liked this, try <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>, about Opus, or <a href="https://greeky.org/helpful-noise/">Helpful Noise</a>, about why a little hiss can be a good thing.</p>
+    <section class="demo" id="playground" data-section="playground">
+      <div class="text">
+        <h2 id="playground-heading" tabindex="-1">Playground</h2>
+        <p>The whole encoder, with every setting in your hands. Use any of the sounds, a file of yours, or your own voice.</p>
+        <p>Can you beat the settings it starts with? For most sounds you'll save a few percent at most, however hard you push. The first few steps do nearly all the work.</p>
+        <p>Whatever you choose, <em>Samples changed</em> stays at 0. A bad setting makes the file bigger. It can't make it wrong.</p>
+        <p class="hint">Set <em>Guessing</em> to <em>Always nought</em> to see what the short codes do alone. Then try <em>Simple guesses</em>, and then <em>Made to measure</em>.</p>
+        <p class="hint"><em>Download .flac</em> saves the file. <em>Copy link</em> carries your settings, but never your sound.</p>
+        <p class="hint">High settings can take several seconds on a phone.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>“Plays anywhere” means that the file is in the streamable subset (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-7">section 7</a>), which every player should manage. Up to 48,000 samples a second, that needs blocks of 4,608 or fewer, and no more than 12 weights. Above that, blocks can be up to 16,384. Files outside it are still proper FLAC, but some simple players may refuse them.</p>
+          <p>Xiph's own <code>flac</code> has nine levels, from 0 to 8, which are just ready-made sets of settings like these. It estimates which guess will be smallest, where this one tries them all, so it's far quicker.</p>
+          <p>“Time to make” is on your device, with this page's own encoder.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="next">That's FLAC: guess, write down the mistakes, and lose nothing. If you liked this, try <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>, about Opus, or <a href="https://greeky.org/helpful-noise/">Helpful Noise</a>, about why a little hiss can be a good thing.</p>
   </main>
 
   <footer class="site-footer">

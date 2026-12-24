@@ -7,7 +7,7 @@ number. It makes real `.flac` files in the browser. Sibling to
 [Colour Dots](https://github.com/MisterZeus/colour-dots) and
 [Helpful Noise](https://github.com/MisterZeus/helpful-noise).
 
-Sections 1 to 12 are built. See [PLAN.md](PLAN.md) for the rest. It's at
+All twelve sections and the playground are built. See [PLAN.md](PLAN.md) for the decisions behind them. It's at
 <https://greeky.org/sound-intact/>.
 
 No build step. ES modules need HTTP, so to run it locally:
@@ -30,6 +30,7 @@ python3 -m http.server
 | `js/limits-section.js`, `js/zip-section.js` | Sections 9 and 10: what won't squeeze, and ZIP |
 | `js/others-section.js`, `js/others-data.js` | Section 11: other lossless formats, measured by `tools/compare/compare.py` |
 | `js/opus-section.js` | Section 12: FLAC against Opus |
+| `js/playground.js` | The playground: every setting, links and downloads |
 | `js/queue.js` | Slow answers that fill in one at a time |
 | `js/away.js`, `js/away-worker.js` | Does that, and makes the music, on another thread, so that sliders stay free |
 | `js/demo.js`, `js/sound-demo.js` | Shared by all sections: controls, versions, playing, the reader's own sound |

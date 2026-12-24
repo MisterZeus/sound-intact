@@ -7,7 +7,7 @@
 
 export const BLOCK = 4096;      // samples in each block, as in the reference encoder
 export const MOST_WEIGHTS = 12; // the most the streamable subset allows up to 48,000 Hz (section 7)
-const MOST_SPLITS = 6;          // up to 2 ** 6 parts, each with its own Rice parameter
+export const MOST_SPLITS = 6;          // up to 2 ** 6 parts, each with its own Rice parameter
 const SMALLEST = 32;            // samples in a part. Smaller ones cost time and save next to nothing
 
 const RATES = [0, 88200, 176400, 192000, 8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000];
@@ -260,8 +260,8 @@ function spare(x) {
 }
 
 /** One way to code a block with these weights, and what it costs. */
-function attempt(type, x, bits, weights, precision = 0, shift = 0) {
-  const order = weights.length, wrong = mistakes(x, weights, shift), parts = split(wrong, order, bits);
+function attempt(type, x, bits, weights, splits, precision = 0, shift = 0) {
+  const order = weights.length, wrong = mistakes(x, weights, shift), parts = split(wrong, order, bits, splits);
   const about = 8 + (type === "made" ? 9 + order * precision : 0);  // which guess, and its weights
   return { type, order, weights, precision, shift, wrong, parts, about, start: order * bits, bits: about + order * bits + parts.bits };
 }
@@ -270,31 +270,32 @@ function attempt(type, x, bits, weights, precision = 0, shift = 0) {
 const precisionFor = (bits, n) => (bits > 17 ? 14 : n > 4608 ? 13 : n > 2304 ? 12 : n > 1152 ? 11 : 10);
 
 /** Every made-to-measure guess worth trying, for looking back at `from` to `most` samples. */
-export function madeToMeasure(x, bits, most, from = 1) {
+export function madeToMeasure(x, bits, most, from = 1, splits = MOST_SPLITS) {
   const precision = precisionFor(bits, x.length), out = [];
   for (const weights of bestWeights(x, Math.min(most, x.length - 1))) {
     if (weights.length < from) continue;
     const w = wholeWeights(weights, precision);
-    if (w) out.push(attempt("made", x, bits, w.whole, precision, w.shift));
+    if (w) out.push(attempt("made", x, bits, w.whole, splits, precision, w.shift));
   }
   return out;
 }
 
-export const simpleGuesses = (x, bits) => SIMPLE.filter(w => w.length < x.length).map(w => attempt("simple", x, bits, w));
+export const simpleGuesses = (x, bits, splits = MOST_SPLITS) => SIMPLE.filter(w => w.length < x.length).map(w => attempt("simple", x, bits, w, splits));
 
 const cheapest = list => list.reduce((a, b) => (b.bits < a.bits ? b : a));
 
 /**
  * The best way to code one channel of one block. Options: weights (the most to look back at),
- * exactly (look back at just this many, wherever that's possible), simple (only the simple guesses).
+ * exactly (look back at just this many, wherever that's possible), simple (only the simple guesses),
+ * nought (always guess 0), splits (at most 2 ** this many parts).
  */
-export function codeBlock(x, bits, { weights = MOST_WEIGHTS, exactly = 0, simple = false } = {}) {
+export function codeBlock(x, bits, { weights = MOST_WEIGHTS, exactly = 0, simple = false, nought = false, splits = MOST_SPLITS } = {}) {
   if (x.every(v => v === x[0])) return { type: "constant", value: x[0], bits: 8 + bits, order: 0, spare: 0, wrong: new Int32Array(x.length) };
   const unused = spare(x);
   if (unused) { x = x.map(v => v >> unused); bits -= unused; }
   let ways;
-  if (exactly) ways = madeToMeasure(x, bits, exactly, exactly);
-  if (!ways?.length) ways = [...simpleGuesses(x, bits), ...(simple ? [] : madeToMeasure(x, bits, weights))];
+  if (exactly) ways = madeToMeasure(x, bits, exactly, exactly, splits);
+  if (!ways?.length) ways = nought ? [attempt("simple", x, bits, [], splits)] : [...simpleGuesses(x, bits, splits), ...(simple ? [] : madeToMeasure(x, bits, weights, 1, splits))];
   let best = cheapest(ways);
   const whole = 8 + bits * x.length;
   if (whole < best.bits) best = { type: "whole", order: 0, bits: whole, wrong: x };  // guessing doesn't pay
@@ -365,13 +366,14 @@ function writeHeader(out, { n, rate, bits, layout, number }) {
 function codeStereo(left, right, bits, options) {
   const side = left.map((v, i) => v - right[i]), mid = left.map((v, i) => (v + right[i]) >> 1);
   const l = codeBlock(left, bits, options), r = codeBlock(right, bits, options);
+  if (options.apart) return [1, [l, r], { left: l.bits, right: r.bits }];
   const s = codeBlock(side, bits + 1, options), m = codeBlock(mid, bits, options);
   const [layout, coded] = [[1, [l, r]], [LEFT_SIDE, [l, s]], [SIDE_RIGHT, [s, r]], [MID_SIDE, [m, s]]]
     .reduce((a, b) => (b[1][0].bits + b[1][1].bits < a[1][0].bits + a[1][1].bits ? b : a));
   return [layout, coded, { left: l.bits, right: r.bits, middle: m.bits, side: s.bits }];
 }
 
-/** A whole sound as a .flac file. Options: block (samples in each), and those of codeBlock. */
+/** A whole sound as a .flac file. Options: block (samples in each), apart (never share between left and right), and those of codeBlock. */
 export function encode(sound, options = {}) {
   const { rate, bits, channels } = sound, { block = BLOCK } = options, total = channels[0].length;
   const out = new BitWriter(), frames = [];
