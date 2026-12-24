@@ -15,7 +15,8 @@ import { getSound, MENU, own, setOwnSound, soundKey, soundNow, SOUNDS } from "./
 import { there } from "./there-and-back.js";
 
 const RECORD_SECONDS = 5;
-const LIGHT = new Set(["at", "method", "volume", "loud", "k", "auto"]);  // these never change the sounds themselves
+const SILENT = new Set(["volume", "k", "auto", "view"]);  // and these don't change what plays
+const LIGHT = new Set(["at", "method", "volume", "loud", "k", "auto", "view"]);  // these never change the sounds themselves
 
 /** What to tell the reader when a sound can't be made ready. */
 const whatWentWrong = e => `The sound couldn't be made ready. Tap Play Sound to try again. (${e.name}: ${e.message})`;
@@ -40,10 +41,10 @@ class NotYet {
   constructor(key, input, options, make) { Object.assign(this, { key, input, options, make }); }
 }
 
-/** A sound made into FLAC, and back again (there-and-back.js). Only for use in compute(), which is run again once it's ready. */
+/** A sound made into FLAC, and back again (there-and-back.js). One channel, unless options.stereo. Only for use in compute(), which is run again once it's ready. */
 export function flac(sound, options = {}) {
   const key = `flac ${soundKey(sound)} ${JSON.stringify(options)}`;
-  return remember(key, () => { throw new NotYet(key, soundNow(sound), options); });
+  return remember(key, () => { throw new NotYet(key, sound, options); });
 }
 
 /** Whole numbers as the fractions, from -1 to 1, that browsers play. */
@@ -52,6 +53,15 @@ export const playable = (samples, bits, by = 1) => Float32Array.from(samples, v 
 /** Slow work done here, with a breath before each piece. Also only for use in compute(). */
 export const piece = (key, make) => remember(key, () => { throw new NotYet(key, null, null, make); });
 
+/** Left and right. The same twice, if the sound was never in stereo. */
+export const sidesOf = sound => soundNow(sound).sides ?? [soundNow(sound).samples, soundNow(sound).samples];
+
+/** Have the worker make a sound into FLAC. Not remembered: flac() does that. */
+export function makeFlac(sound, options) {
+  const { rate, bits, samples } = soundNow(sound), encode = { rate, bits, channels: options.stereo ? sidesOf(sound) : [samples] };
+  return away({ encode, options }, () => there(encode, options));
+}
+
 /** Do what a NotYet asks for, and remember it. */
 async function getReady({ key, input, options, make }) {
   if (make) {
@@ -59,8 +69,7 @@ async function getReady({ key, input, options, make }) {
     remember(key, make);
     return;
   }
-  const { rate, bits, samples } = input;
-  const made = await away({ encode: { rate, bits, samples }, options }, () => there(input, options));
+  const made = await makeFlac(input, options);
   remember(key, () => made);
 }
 
@@ -158,7 +167,7 @@ export class SoundDemo extends Demo {
     if (sound !== "own") return safe;
     const { rate, bits, exact, sides } = soundNow("own");
     return `${exact ? "Your file was read number for number" : "Your sound was rounded to 16 bits"}: ${number(rate)} samples a second, ${bits} bits each.${
-      sides ? " Its two channels were mixed into one." : ""} ${safe}`;
+      sides && !this.config.stereo ? " Its two channels were mixed into one." : ""} ${safe}`;
   }
 
   say(words) { this.note.textContent = words; }
@@ -177,7 +186,7 @@ export class SoundDemo extends Demo {
       // Wait for the slider to rest a moment, as this can take a while on a phone.
       clearTimeout(this.timer);
       if (this.near) this.timer = setTimeout(() => this.settle(), 90);
-    } else if (this.playing && key !== "volume" && key !== "k" && key !== "auto") {
+    } else if (this.playing && !SILENT.has(key)) {
       if (key === "at") this.player.silence();
       this.swap ??= requestAnimationFrame(() => {
         this.swap = null;

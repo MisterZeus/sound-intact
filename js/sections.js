@@ -6,20 +6,20 @@ import { BLOCK, costs, fold, madeToMeasure, mistakes, SIMPLE } from "./flac.js";
 import { flac, piece, playable, remember, SoundDemo } from "./sound-demo.js";
 import { soundKey, soundNow } from "./sounds.js";
 
-const average = (x, from = 0, to = x.length) => {
+export const average = (x, from = 0, to = x.length) => {
   let sum = 0;
   for (let i = from; i < to; i++) sum += Math.abs(x[i]);
   return sum / Math.max(1, to - from);
 };
-const biggest = (x, from = 0, to = x.length) => {
+export const biggest = (x, from = 0, to = x.length) => {
   let most = 1;
   for (let i = Math.max(0, from); i < Math.min(x.length, to); i++) most = Math.max(most, Math.abs(x[i]));
   return most;
 };
 /** An average, with a decimal place only where it matters. */
-const size = v => (v < 10 ? v.toFixed(1) : number(v));
-const kB = bytes => `${number(bytes / 1000)} kB`;
-const original = sound => piece(`play ${soundKey(sound)}`, () => playable(soundNow(sound).samples, soundNow(sound).bits));
+export const size = v => (v < 10 ? v.toFixed(1) : number(v));
+export const kB = bytes => `${number(bytes / 1000)} kB`;
+export const original = sound => piece(`play ${soundKey(sound)}`, () => playable(soundNow(sound).samples, soundNow(sound).bits));
 
 /** How far to turn mistakes up, to be about as loud as the sound without going over the top. */
 const turnUp = (wrong, { samples, bits }) => Math.min(average(samples) / (average(wrong) || 1), (0.9 * 2 ** (bits - 1)) / biggest(wrong));

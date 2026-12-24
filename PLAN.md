@@ -3,9 +3,9 @@
 A scrollable, interactive web page that shows how FLAC makes sound smaller and gives
 every number back, in plain English.
 
-> Status: stage 1 (sections 1 to 4) built, 2026-12-24. Not yet tried on a real phone.
+> Status: live. Sections 1 to 8 built, 2026-12-24.
 
-Planned address: <https://greeky.org/sound-intact/>. Based on
+Address: <https://greeky.org/sound-intact/>. Based on
 [Sound, Squeezed](https://github.com/MisterZeus/sound-squeezed), whose style and code it follows.
 
 ## 1. Goals
@@ -37,13 +37,13 @@ Planned address: <https://greeky.org/sound-intact/>. Based on
 2. **Guess the next sample.** The five simple guesses, and the mistakes they leave.
 3. **Made to measure.** Weights worked out for each block, and what they cost.
 4. **Small numbers, short codes.** Rice codes, bit by bit.
+5. **How long is a block?** Six lengths, 512 to 16,384, and the size of the file with each.
+6. **Two sides.** Left, right, middle and side: the four ways to store a pair, block by block.
+7. **The file.** Every byte of a real frame, coloured by its use, and the notes at the start.
+8. **Damage.** Flip bits: hear the damage ignored, then noticed. The next frame carries on.
 
 ### To come (a proposal: the order may change)
 
-5. **Blocks.** Short against long, and splitting a block into parts.
-6. **Two sides.** Left and right, or middle and side, chosen block by block.
-7. **The file.** Every byte of a real frame, coloured by its use.
-8. **Damage.** Flip a bit: checksums notice, and the next frame carries on.
 9. **What won't squeeze.** Noise, silence, loud modern music, and "24-bit" files with 8 empty bits.
 10. **FLAC against ZIP.** Why a general-purpose squeezer does badly on sound.
 11. **The other lossless formats.** WavPack, ALAC, TTA, Monkey's Audio and others: size against effort. Check each one's licence and measure with its own encoder.
@@ -67,6 +67,13 @@ Planned address: <https://greeky.org/sound-intact/>. Based on
   browser and is rounded to 16 bits, and the note says which. Two channels are averaged into one for now.
   Nothing is faded at the ends, so a sound may click where it loops.
 - **The microphone** is read through an AudioWorklet. MediaRecorder would squeeze it with a lossy codec first.
+- **Section 5's sizes** are worked out one at a time in the worker, longest blocks first, after the length on show. Each is a
+  real file. The scale doesn't start at 0, and says so, because the differences are only a few percent. So it uses dots, not bars.
+- **Parts of a block** hold at least 32 samples. Smaller ones made short blocks slow to encode and saved next to nothing.
+- **Section 6's music** has its own mix, "sides alike", where sharing saves about 12%. In the usual music the notes are so far apart that it saves
+  under 1%, which is there to compare. The sizes for "left + right" and "mid + side" are added up from the real bits of each channel.
+- **Section 8** uses `rescue()`, which only suits files with one block length, as ours have. Ignoring damage keeps whatever was read before the
+  block stopped making sense. The garbled blocks are turned down to 1.5 times the sound's average level when played, but not on the chart.
 - **Section 3's three sizes** are all simple, all made to measure with the chosen number of weights, and the best for each block.
 
 ## 5. The voice
@@ -80,8 +87,8 @@ marked public domain. It came from Sound, Squeezed, and our own decoder opens it
 | # | Milestone | State |
 |---|---|---|
 | 1 | Encoder and decoder, checked against others | Done |
-| 2 | Sections 1 to 4 | Built |
-| 3 | Listen on a phone, adjust, publish | |
-| 4 | Sections 5 to 8 | |
+| 2 | Sections 1 to 4 | Published |
+| 3 | Sections 5 to 8 | Built |
+| 4 | Listen to them all on a phone, and adjust | |
 | 5 | Sections 9 to 12 | |
 | 6 | Playground, and an entry on greeky.org | |

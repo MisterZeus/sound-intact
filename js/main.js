@@ -3,8 +3,13 @@
 
 import { initAbbrTips } from "./abbr-tips.js";
 import { keepPlace } from "./address.js";
+import { BlockSection, LENGTHS } from "./block-section.js";
+import { DamageSection } from "./damage-section.js";
+import { number } from "./demo.js";
+import { FileSection, FILE_HTML, FILE_READOUT } from "./file-section.js";
 import { initHero } from "./hero.js";
 import { CodeSection, CODES_HTML, GUESSES, MeasureSection, RawSection, RAW_HTML, SimpleSection } from "./sections.js";
+import { StereoSection } from "./stereo-section.js";
 
 const start = { sound: "music", at: 0.3013, volume: 0.5 };
 const HEIGHT = "Height of the wave, as the numbers in the file";
@@ -52,6 +57,51 @@ const SECTIONS = {
     readout: [["yours", "Average with this setting"], ["best", "Best to set aside"], ["parts", "Block split into parts"], ["plain", "Without any of this"]],
     own: true,
     state: { ...start, at: 0.8533, method: "original", auto: true, k: 0 },
+  },
+  blocks: {
+    type: BlockSection,
+    versions: null,
+    charts: [
+      { name: "blocks", side: "Bits for each sample", label: "What each block costs, with the wave drawn over it", caption: "Each bar is a block. The wave is drawn over them, to show what's in each." },
+      { name: "sizes", side: "Size of the whole file, in kB. This scale doesn't start at 0", label: "The size of the file for each length of block", caption: `Samples in each block. <span class="key third"></span>Smallest file` },
+    ],
+    controls: [{ kind: "range", key: "block", label: "Block length", min: 0, max: LENGTHS.length - 1, toSlider: v => LENGTHS.indexOf(v), fromSlider: i => LENGTHS[i], format: number }],
+    readout: [["lasts", "Each block lasts"], ["cost", "This block"], ["all", "Whole file"], ["rest", "Of that, not mistakes"]],
+    own: true,
+    state: { ...start, method: "original", block: 4096 },
+  },
+  stereo: {
+    type: StereoSection,
+    stereo: true,
+    sounds: ["close", "music", "voice"],
+    versions: { original: "Both sides", middle: "Middle", side: "Side" },
+    charts: [
+      { name: "ways", side: "Bits for each pair of samples in this block", label: "What this block costs, stored in each of four ways", caption: "Each bar is two channels, one on top of the other. FLAC uses the shortest." },
+      { name: "saved", side: "Saved in each block, in %", label: "How much each block saves, through the whole sound", caption: `<span class="key accent"></span>Left + side <span class="key second"></span>Side + right <span class="key third"></span>Mid + side` },
+    ],
+    controls: [],
+    readout: [["used", "This block uses"], ["apart", "File, left + right"], ["middle", "File, mid + side"], ["best", "File, best of each"], ["saved", "Saved by sharing"]],
+    own: true,
+    state: { ...start, sound: "close", method: "original" },
+  },
+  file: {
+    type: FileSection,
+    versions: null,
+    charts: [],
+    after: FILE_HTML,
+    controls: [{ kind: "select", key: "view", label: "Show", options: [["frame", "One block, as stored"], ["start", "The start of the file"]] }],
+    readout: FILE_READOUT,
+    own: true,
+    state: { ...start, at: 0.8533, method: "original", view: "frame" },
+  },
+  damage: {
+    type: DamageSection,
+    versions: { original: "Original", ignored: "Damage ignored", noticed: "Damage noticed" },
+    charts: [{ name: "damage", side: HEIGHT, label: "Three blocks of the wave, with damaged ones shaded", caption: `Three blocks. Shaded ones are damaged.<br><span class="key accent"></span>Fine <span class="key second"></span>Damaged <span class="key grey"></span>The real thing` }],
+    controls: [{ kind: "range", key: "flips", label: "Bits flipped", min: 1, max: 20, format: v => `${v}` }],
+    readout: [["this", "This block"], ["lost", "Blocks damaged"], ["wrong", "Wrong samples, if ignored"], ["right", "Samples still perfect"]],
+    own: true,
+    state: { ...start, method: "ignored", flips: 6, turn: 1 },
   },
 };
 

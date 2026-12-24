@@ -8,6 +8,7 @@
 export const BLOCK = 4096;      // samples in each block, as in the reference encoder
 export const MOST_WEIGHTS = 12; // the most the streamable subset allows up to 48,000 Hz (section 7)
 const MOST_SPLITS = 6;          // up to 2 ** 6 parts, each with its own Rice parameter
+const SMALLEST = 32;            // samples in a part. Smaller ones cost time and save next to nothing
 
 const RATES = [0, 88200, 176400, 192000, 8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000];
 const DEPTHS = [0, 8, 12, 0, 16, 20, 24, 32];
@@ -220,10 +221,10 @@ export const unfold = u => (u % 2 ? -(u + 1) / 2 : u / 2);
 export function costs(wrong, from, to, most) {
   const out = new Float64Array(most + 1);
   for (let i = from; i < to; i++) {
-    let u = fold(wrong[i]);
-    for (let k = 0; u; k++) {
-      if (k <= most) out[k] += u;
-      u = k < 31 ? Math.floor(u / 2) : 0;
+    let u = ((wrong[i] << 1) ^ (wrong[i] >> 31)) >>> 0;  // fold(), but quicker
+    for (let k = 0; u && k <= most; k++) {
+      out[k] += u;
+      u >>>= 1;
     }
   }
   for (let k = 0; k <= most; k++) out[k] += (to - from) * (k + 1);
@@ -236,7 +237,7 @@ const lowest = list => list.reduce((best, v, i) => (v < list[best] ? i : best), 
 export function split(wrong, order, bits, mostSplits = MOST_SPLITS) {
   const n = wrong.length, wide = bits > 16, most = wide ? 30 : 14;
   let deepest = 0;
-  while (deepest < mostSplits && n % (2 << deepest) === 0 && n >> (deepest + 1) > order) deepest++;
+  while (deepest < mostSplits && n % (2 << deepest) === 0 && n >> (deepest + 1) >= Math.max(order + 1, SMALLEST)) deepest++;
   // Work out the smallest parts, then add neighbours together.
   let parts = Array.from({ length: 1 << deepest }, (_, p) => costs(wrong, p ? p * (n >> deepest) : order, (p + 1) * (n >> deepest), most));
   let best;
@@ -300,18 +301,22 @@ export function codeBlock(x, bits, { weights = MOST_WEIGHTS, exactly = 0, simple
   return { ...best, bits: best.bits + unused, spare: unused, first: x.slice(0, best.order), depth: bits, x: best.type === "whole" ? x : undefined };
 }
 
-function writeBlock(out, b) {
+/** Write a coded block. `mark` is told what each stretch of bits was for. */
+function writeBlock(out, b, mark) {
   const type = { constant: 0, whole: 1, simple: 8 + b.order, made: 31 + b.order }[b.type];
   out.put(type, 7);  // a nought, then six bits
   out.put(b.spare ? 1 : 0, 1);
   if (b.spare) out.unary(b.spare - 1);
-  if (b.type === "constant") return out.put(b.value, b.bits - 8);
-  if (b.type === "whole") { for (const v of b.x) out.put(v, b.depth); return; }
+  mark("kind");
+  if (b.type === "constant") { out.put(b.value, b.bits - 8 - b.spare); return mark("first"); }
+  if (b.type === "whole") { for (const v of b.x) out.put(v, b.depth); return mark("first"); }
   for (const v of b.first) out.put(v, b.depth);
+  mark("first");
   if (b.type === "made") {
     out.put(b.precision - 1, 4);
     out.put(b.shift, 5);
     for (const w of b.weights) out.put(w, b.precision);
+    mark("weights");
   }
   const { depth, ks, long } = b.parts, n = b.wrong.length;
   out.put(long - 4, 2);
@@ -324,6 +329,7 @@ function writeBlock(out, b) {
       out.put(u, k);
     }
   });
+  mark("mistakes");
 }
 
 // --- whole files ---------------------------------------------------------------------------
@@ -360,8 +366,9 @@ function codeStereo(left, right, bits, options) {
   const side = left.map((v, i) => v - right[i]), mid = left.map((v, i) => (v + right[i]) >> 1);
   const l = codeBlock(left, bits, options), r = codeBlock(right, bits, options);
   const s = codeBlock(side, bits + 1, options), m = codeBlock(mid, bits, options);
-  return [[1, [l, r]], [LEFT_SIDE, [l, s]], [SIDE_RIGHT, [s, r]], [MID_SIDE, [m, s]]]
+  const [layout, coded] = [[1, [l, r]], [LEFT_SIDE, [l, s]], [SIDE_RIGHT, [s, r]], [MID_SIDE, [m, s]]]
     .reduce((a, b) => (b[1][0].bits + b[1][1].bits < a[1][0].bits + a[1][1].bits ? b : a));
+  return [layout, coded, { left: l.bits, right: r.bits, middle: m.bits, side: s.bits }];
 }
 
 /** A whole sound as a .flac file. Options: block (samples in each), and those of codeBlock. */
@@ -384,14 +391,19 @@ export function encode(sound, options = {}) {
   for (const v of md5(plainBytes(sound))) out.put(v, 8);
   for (let start = 0; start < total; start += block) {
     const parts = channels.map(c => c.subarray(start, start + block)), from = out.at / 8, n = parts[0].length;
-    const [layout, coded] = channels.length === 2 ? codeStereo(...parts, bits, options)
+    const [layout, coded, costs] = channels.length === 2 ? codeStereo(...parts, bits, options)
       : [channels.length - 1, parts.map(p => codeBlock(p, bits, options))];
     writeHeader(out, { n, rate, bits, layout, number: frames.length });
-    coded.forEach(b => writeBlock(out, b));
+    const marks = [];  // [what for, up to which bit of the frame]
+    const mark = what => { const to = out.at - from * 8; if (to > (marks.at(-1)?.[1] ?? 0)) marks.push([what, to]); };
+    mark("label");
+    coded.forEach(b => writeBlock(out, b, mark));
     out.toByte();
+    mark("spare");
     out.put(crc16(out.bytes, from, out.at / 8), 16);
+    mark("check");
     for (const b of coded) { delete b.x; delete b.first; }
-    frames.push({ start, n, layout, from, size: out.at / 8 - from, blocks: coded });
+    frames.push({ start, n, layout, from, size: out.at / 8 - from, blocks: coded, marks, costs });
   }
   const file = out.slice(), sizes = frames.map(f => f.size), view = new DataView(file.buffer);
   const put24 = (at, v) => { view.setUint8(at, v >> 16); view.setUint16(at + 1, v & 0xffff); };
@@ -402,12 +414,13 @@ export function encode(sound, options = {}) {
 
 // --- decoding ----------------------------------------------------------------------------------
 
-function readBlock(r, n, bits) {
+function readBlock(r, n, bits, started) {
   if (r.get(1)) throw new Error("Not a FLAC block");
   const type = r.get(6), unused = r.get(1) ? r.unary() + 1 : 0;
   bits -= unused;
   if (bits < 1) throw new Error("Not a FLAC block");
   const x = bits > 32 ? new Float64Array(n) : new Int32Array(n), scale = 2 ** unused;
+  started?.(x);
   const done = () => (unused ? x.map(v => v * scale) : x);
   if (type === 0) return x.fill(r.signed(bits)), done();
   if (type === 1) { for (let i = 0; i < n; i++) x[i] = r.signed(bits); return done(); }
@@ -445,29 +458,42 @@ function unshare([a, b], layout) {
   return [a.map((_, i) => (twice(i) + b[i]) / 2), a.map((_, i) => (twice(i) - b[i]) / 2)];
 }
 
-function readFrame(r, file, info) {
+/** The next frame. If `careless`, damage is let through, and whatever was read of the block is kept. */
+function readFrame(r, file, info, careless = false) {
+  const { n, number, layout, bits, count, from } = readLabel(r, file, info), side = layout === SIDE_RIGHT ? 0 : layout > 7 ? 1 : -1;
+  const parts = [];
+  try {
+    for (let c = 0; c < count; c++) parts[c] = readBlock(r, n, bits + (c === side ? 1 : 0), x => { parts[c] = x; });
+    r.at = Math.ceil(r.at / 8) * 8;
+    if (crc16(file, from, r.at / 8) !== r.get(16)) throw new Error("A frame is damaged");
+  } catch (e) {
+    if (!careless) throw e;
+    while (parts.length < count) parts.push(new Int32Array(n));
+  }
+  return { n, number, parts: layout > 7 ? unshare(parts, layout) : parts };
+}
+
+/** What a frame's label says. */
+function readLabel(r, file, info) {
   const from = r.at / 8;
   if (r.get(15) !== 0x7ffc) throw new Error("A frame doesn't start where it should");
   r.get(1);
   const size = r.get(4), speed = r.get(4), layout = r.get(4), depth = r.get(3);
   r.get(1);
-  let more = Math.clz32(~(r.get(8) << 24));  // the frame's number, which we don't need
-  while (more-- > 1) r.get(8);
+  const lead = r.get(8), more = Math.clz32(~(lead << 24));
+  let number = more ? lead & (0x7f >> more) : lead;
+  for (let i = 1; i < more; i++) number = number * 64 + (r.get(8) & 63);
   const n = size === 1 ? 192 : size === 6 ? r.get(8) + 1 : size === 7 ? r.get(16) + 1 : size < 6 ? 144 << size : 1 << size;
   if (speed === 12) r.get(8); else if (speed > 12) r.get(16);
   if (crc8(file, from, r.at / 8) !== r.get(8)) throw new Error("A frame's label is damaged");
   if (!size || layout > 10) throw new Error("A frame that FLAC doesn't have");
-  const bits = depth ? DEPTHS[depth] : info.bits, count = layout < 8 ? layout + 1 : 2, side = layout === SIDE_RIGHT ? 0 : layout > 7 ? 1 : -1;
+  const bits = depth ? DEPTHS[depth] : info.bits, count = layout < 8 ? layout + 1 : 2;
   if (bits !== info.bits || count !== info.count) throw new Error("The file changes its format halfway through");
-  const parts = Array.from({ length: count }, (_, c) => readBlock(r, n, bits + (c === side ? 1 : 0)));
-  r.at = Math.ceil(r.at / 8) * 8;
-  if (crc16(file, from, r.at / 8) !== r.get(16)) throw new Error("A frame is damaged");
-  return layout > 7 ? unshare(parts, layout) : parts;
+  return { n, number, layout, bits, count, from };
 }
 
-/** A file back into a sound. `intact` says whether its fingerprint matches (null if it has none). */
-export function decode(file) {
-  const r = new BitReader(file);
+/** What a file says about itself, up to the first frame. */
+function readNotes(r, file) {
   if (r.get(32) !== 0x664c6143) throw new Error("Not a FLAC file");
   let info, print;
   for (let last = 0; !last;) {
@@ -481,10 +507,15 @@ export function decode(file) {
     r.at = end * 8;
   }
   if (!info) throw new Error("Not a FLAC file");
-  const pieces = [];
+  return { info, print };
+}
+
+/** A file back into a sound. `intact` says whether its fingerprint matches (null if it has none). */
+export function decode(file) {
+  const r = new BitReader(file), { info, print } = readNotes(r, file), pieces = [];
   let got = 0;
   while (info.total ? got < info.total : r.at < file.length * 8) {
-    const parts = readFrame(r, file, info);
+    const { parts } = readFrame(r, file, info);
     pieces.push(parts);
     got += parts[0].length;
   }
@@ -497,4 +528,43 @@ export function decode(file) {
   const sound = { rate: info.rate, bits: info.bits, channels };
   const intact = print.some(Boolean) ? md5(plainBytes(sound)).every((v, i) => v === print[i]) : null;
   return { ...sound, intact };
+}
+
+/**
+ * Get what we can from a damaged file whose blocks are all one size, as ours are. A frame whose checksum is wrong
+ * becomes silence, as in the reference decoder, or whatever comes out of it if `careless`. Then it looks for
+ * the next label. Gives { channels, lost }: `lost` lists the numbers of the blocks that didn't come through.
+ */
+export function rescue(file, block = BLOCK, careless = false) {
+  const r = new BitReader(file), { info } = readNotes(r, file), top = 2 ** (info.bits - 1);
+  const channels = Array.from({ length: info.count }, () => new Int32Array(info.total)), good = new Set();
+  let expected = 0;
+  const place = ({ number, parts }) => parts.forEach((p, c) => {
+    const at = number * block, room = info.total - at;
+    channels[c].set(p.subarray(0, room).map(v => Math.max(-top, Math.min(top - 1, v))), at);
+  });
+  for (let at = r.at / 8; at + 8 < file.length;) {
+    if (file[at] !== 0xff || (file[at + 1] & 0xfe) !== 0xf8) { at++; continue; }
+    r.at = at * 8;
+    let frame;
+    try {
+      frame = readFrame(r, file, info);
+      if (frame.number * block >= info.total) throw new Error("No such block");
+      good.add(frame.number);
+      expected = frame.number + 1;
+      place(frame);
+      at = r.at / 8;
+    } catch {
+      if (careless) {
+        r.at = at * 8;
+        try {
+          frame = readFrame(r, file, info, true);
+          if (frame.number === expected) place(frame);
+        } catch { /* its label is damaged too, so there's no telling what this was */ }
+      }
+      at++;
+    }
+  }
+  const lost = Array.from({ length: Math.ceil(info.total / block) }, (_, i) => i).filter(i => !good.has(i));
+  return { channels, lost };
 }

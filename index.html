@@ -27,9 +27,12 @@
   <link rel="modulepreload" href="js/abbr-tips.js">
   <link rel="modulepreload" href="js/address.js">
   <link rel="modulepreload" href="js/away.js">
+  <link rel="modulepreload" href="js/block-section.js">
   <link rel="modulepreload" href="js/charts.js">
   <link rel="modulepreload" href="js/controls.js">
+  <link rel="modulepreload" href="js/damage-section.js">
   <link rel="modulepreload" href="js/demo.js">
+  <link rel="modulepreload" href="js/file-section.js">
   <link rel="modulepreload" href="js/flac.js">
   <link rel="modulepreload" href="js/hero.js">
   <link rel="modulepreload" href="js/main.js">
@@ -37,6 +40,7 @@
   <link rel="modulepreload" href="js/sections.js">
   <link rel="modulepreload" href="js/sound-demo.js">
   <link rel="modulepreload" href="js/sounds.js">
+  <link rel="modulepreload" href="js/stereo-section.js">
   <link rel="modulepreload" href="js/there-and-back.js">
   <link rel="modulepreload" href="js/wav.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
@@ -66,6 +70,10 @@
           <li><a href="#guess">Guess the next sample</a></li>
           <li><a href="#measure">Made to measure</a></li>
           <li><a href="#codes">Small numbers, short codes</a></li>
+          <li><a href="#blocks">How long is a block?</a></li>
+          <li><a href="#stereo">Two sides</a></li>
+          <li><a href="#file">The file</a></li>
+          <li><a href="#damage">Damage</a></li>
         </ol>
       </nav>
     </details>
@@ -81,7 +89,7 @@
         <details class="extra">
           <summary>The technical bit</summary>
           <p>FLAC stands for Free Lossless Audio Codec. Josh Coalson began it in 2000, and it joined <a href="https://xiph.org/flac/">Xiph.Org</a> in 2003. Since December 2024 it has had a formal standard, <a href="https://www.rfc-editor.org/rfc/rfc9639.html">RFC 9639</a>. The links in these boxes go to its sections.</p>
-          <p>This page has its own FLAC encoder and decoder, written from the standard. Every number shown comes from them, and other players can open the files they make. For now, everything is in one channel.</p>
+          <p>This page has its own FLAC encoder and decoder, written from the standard. Every number shown comes from them, and other players can open the files they make. Everything is in one channel until <a href="#stereo">section 6</a>.</p>
           <p>A FLAC file also carries an MD5 checksum of the original samples (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2">section 8.2</a>). It's a fingerprint, so a decoder can tell whether it really did get everything back.</p>
           <p>The music was made in code, with a hiss added that's too faint to hear. Every real recording has some hiss, and it can't be guessed, so it takes up a lot of any FLAC file. Without it, this music would shrink more than real music does. Quiet recordings shrink more, and loud, noisy ones less. Try one of yours.</p>
           <p>While anything plays, we add a very low rumble at −60 dB, which should be too faint to hear. Some headphone adapters switch off in silence and miss the start of the next sound, and this is there to keep them awake.</p>
@@ -141,7 +149,79 @@
       </div>
     </section>
 
-    <p class="next">That's the heart of FLAC: guess, then write down the mistakes. More sections are on the way. For the other kind of squeezing, where the sound does change, see <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>.</p>
+    <section class="demo" id="blocks" data-section="blocks">
+      <div class="text">
+        <h2>5. How long is a block?</h2>
+        <p>FLAC works out one recipe for each block. So how long should a block be?</p>
+        <p>A <strong>long</strong> block spreads the cost of its label and weights over more samples. But if the sound changes halfway through, one recipe has to do for both halves, and it suits neither. A <strong>short</strong> block follows the changes better, but then the labels and weights pile up.</p>
+        <p>The best length is somewhere in the middle, and it depends on the sound. You only find out by trying.</p>
+        <p class="hint">Move <em>Block length</em> to 16,384. One burst of the shaker now makes a long stretch expensive. At 512 only the burst itself costs more, but look at how much of the file isn't mistakes.</p>
+        <p class="hint">The lower chart fills in as your device works out each file. Compare the music with the voice, or try a sound of your own.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>A block can hold from 16 to 65,535 samples (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2">section 8.2</a>). Files meant to play anywhere stop at 4,608 for sounds of up to 48,000 samples a second, or 16,384 above that (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-7">section 7</a>).</p>
+          <p>Xiph's encoder uses 4,096 for everything unless you ask for something else. FLAC does let the length change partway through a file, but finding the best mix of lengths takes a lot of searching, so few encoders do it.</p>
+          <p>There's a cheaper trick for blocks that change halfway: the parts in section 4. The recipe stays the same, but each part gets its own number of bits to set aside.</p>
+          <p>The voice was recorded at 22,050 samples a second, so its blocks last twice as long as the music's.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="stereo" data-section="stereo">
+      <div class="text">
+        <h2>6. Two sides</h2>
+        <p>Until now there's been one channel. Most music has two, left and right, and they're usually alike: the singer, the bass and the drums are often the same on both sides.</p>
+        <p>So FLAC tries sharing. It takes the <strong>side</strong>, which is left minus right. If the two are alike, that's a list of small numbers, and small numbers are cheap. Then it needs only one of the others to go with it: left, right, or the <strong>middle</strong>, halfway between them.</p>
+        <p>That makes four ways to store a pair. FLAC tries them all and keeps the shortest, block by block.</p>
+        <p class="hint">Put headphones on and play <em>Side</em>. The bass and the drum vanish, because they're the same on both sides.</p>
+        <p class="hint">Change <em>Sound</em> to <em>Music, made in code</em>. Its notes are spread much wider, so the sides have less in common. Sharing saves next to nothing, and many blocks keep left and right apart.</p>
+        <p class="hint">Now try <em>A voice</em>. It's really one channel, so both sides are the same, and the second one costs almost nothing. Plenty of old recordings are like this.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>These are called left-side, side-right and mid-side (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-4.2">section 4.2</a>). Two sides stored apart are just called independent.</p>
+          <p>The middle is (left + right) ÷ 2, rounded down to a whole number. That looks like a loss, but it isn't. Left + right and left − right are always both odd or both even. So if the side is odd, the decoder knows that a half was dropped, and puts it back.</p>
+          <p>The side can be twice as big as the others, so it gets one extra bit for each sample. Here it's played at half its size.</p>
+          <p>Opus uses middle and side too, but it can leave some of the side out. <a href="https://greeky.org/sound-squeezed/#stereo">Sound, Squeezed</a> shows how.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="file" data-section="file">
+      <div class="text">
+        <h2>7. The file</h2>
+        <p>Here's one block just as it sits in the file, byte by byte. Stored like this, with its label and checksum, it's called a <strong>frame</strong>.</p>
+        <p>The label says how to read what follows. Then come the first few samples, stored whole, so that the guessing has somewhere to start. Then the weights. All the rest is mistakes, right up to the <strong><abbr title="A number worked out from all the others. If anything changes, it almost certainly won't match">checksum</abbr></strong>.</p>
+        <p>Every frame stands alone. It doesn't need anything from the one before. That's why you can jump to the middle of a song without unpacking everything up to there.</p>
+        <p class="hint">Move <em>Moment</em> and see how little changes at the start, and how much the size does.</p>
+        <p class="hint">Set <em>Show</em> to <em>The start of the file</em>. It has a few facts about the whole sound, and a fingerprint of the original.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The label is the frame header (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.1">section 9.1</a>), and what follows is a subframe for each channel (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2">section 9.2</a>). The colours go by whichever part has the most bits in each byte. “Mistakes” includes the numbers of bits set aside for each part.</p>
+          <p>The block number is written the way UTF-8 writes letters, so small numbers take one byte and big ones more (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.1.5">section 9.1.5</a>).</p>
+          <p>The start of the file is the streaminfo block (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2">section 8.2</a>). Real music files usually have more pages of notes after it: the title and artist, the cover picture, and a table for finding your place quickly (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8">section 8</a>).</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="damage" data-section="damage">
+      <div class="text">
+        <h2>8. Damage</h2>
+        <p>Discs wear out and downloads go wrong. In a plain list of samples, one flipped bit spoils one sample. In a FLAC file it can do far more harm, because each sample is guessed from the ones before. Some flips leave a tiny error. Others garble everything up to the end of the block.</p>
+        <p>But not past it. The next frame starts afresh, with its own label and first samples. So the decoder looks for the next label and carries on.</p>
+        <p>It also <strong>notices</strong>. Each frame's checksum no longer matches, so the decoder knows which blocks to distrust. Xiph's own decoder plays silence there, rather than a burst of noise.</p>
+        <p class="hint">Play <em>Damage ignored</em>, then <em>Damage noticed</em>. We've turned the garbled blocks down, as they can be very loud. <em>Next damage</em> shows each one up close.</p>
+        <p class="hint">Not every damaged block looks wrong in the picture. Some are out by only one or two, which you'd never hear. The checksum catches those as well.</p>
+        <p>Noticing isn't mending, though. FLAC can tell you that a file is damaged, but it can't put it right. For that, you still need a second copy.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The label has an 8-bit checksum of its own (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.1.8">section 9.1.8</a>), and each whole frame has a 16-bit one (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.3">section 9.3</a>). A 16-bit CRC always catches a single flipped bit, and misses about 1 in 65,536 of the messier kinds of damage.</p>
+          <p>As a last check, there's the fingerprint of the whole sound at the start of the file. Xiph's <code>flac -t</code> command tests a file against all of these without unpacking it.</p>
+          <p>The bits are flipped at random, anywhere after the notes at the start. If one lands in a label, that frame can't be found at all, so both versions are silent there.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="next">That's a whole FLAC file, there and back. Next: what won't squeeze, and how FLAC compares with ZIP, Opus and the other lossless formats. For the other kind of squeezing, where the sound does change, see <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a>.</p>
   </main>
 
   <footer class="site-footer">
