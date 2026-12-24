@@ -7,7 +7,7 @@ number. It makes real `.flac` files in the browser. Sibling to
 [Colour Dots](https://github.com/MisterZeus/colour-dots) and
 [Helpful Noise](https://github.com/MisterZeus/helpful-noise).
 
-Sections 1 to 8 are built. See [PLAN.md](PLAN.md) for the rest. It's at
+Sections 1 to 12 are built. See [PLAN.md](PLAN.md) for the rest. It's at
 <https://greeky.org/sound-intact/>.
 
 No build step. ES modules need HTTP, so to run it locally:
@@ -27,6 +27,10 @@ python3 -m http.server
 | `js/block-section.js`, `js/stereo-section.js` | Sections 5 and 6: block lengths, and left against right |
 | `js/file-section.js`, `js/damage-section.js` | Sections 7 and 8: a frame byte by byte, and flipped bits |
 | `js/there-and-back.js` | A sound into a file, and out again |
+| `js/limits-section.js`, `js/zip-section.js` | Sections 9 and 10: what won't squeeze, and ZIP |
+| `js/others-section.js`, `js/others-data.js` | Section 11: other lossless formats, measured by `tools/compare/compare.py` |
+| `js/opus-section.js` | Section 12: FLAC against Opus |
+| `js/queue.js` | Slow answers that fill in one at a time |
 | `js/away.js`, `js/away-worker.js` | Does that, and makes the music, on another thread, so that sliders stay free |
 | `js/demo.js`, `js/sound-demo.js` | Shared by all sections: controls, versions, playing, the reader's own sound |
 | `js/sounds.js`, `js/player.js` | The sounds; playing and recording |
@@ -50,5 +54,5 @@ It can't judge how anything sounds, and it only tries Chrome. Test on a real pho
 
 ## Licence
 
-[Mozilla Public License 2.0](LICENSE). The voice in `sounds/` is in the public domain;
-its source is in [PLAN.md](PLAN.md).
+[Mozilla Public License 2.0](LICENSE). The recordings in `sounds/` are in the public domain;
+their sources are in [PLAN.md](PLAN.md).

@@ -169,9 +169,9 @@ th { font-weight: 400; color: var(--muted); }
 .numbers { table-layout: fixed; }
 .numbers th { width: 5.4rem; padding-left: 0; text-align: left; }
 .codes tbody th { color: var(--fg); }
-.codes th, .codes td { width: 4rem; }
+.codes th, .codes td { width: 3.6rem; padding-inline: 0.2rem; }
 .codes .code, .codes th:nth-child(3) { width: auto; text-align: left; }
-.code { font-family: ui-monospace, "Roboto Mono", Menlo, monospace; font-size: 0.8rem; }
+.code { font-family: ui-monospace, "Roboto Mono", Menlo, monospace; font-size: 0.73rem; }
 .code i { font-style: normal; font-weight: 600; }
 .code .run { color: var(--second); }
 .code .stop { padding: 0 0.15rem; margin: 0 0.1rem; border-radius: 3px; background: var(--fg); color: var(--bg); }
@@ -200,6 +200,15 @@ th { font-weight: 400; color: var(--muted); }
 .part-check, .part-spare { --part: var(--muted); }
 .meanings th { width: 7.5rem; padding-left: 0; text-align: left; font-family: ui-monospace, "Roboto Mono", Menlo, monospace; color: var(--fg); }
 .meanings th, .meanings td { white-space: normal; text-align: left; vertical-align: top; }
+
+/* --- comparisons --- */
+#limits .chart canvas { height: 24.5rem; }
+#zip .chart canvas { height: 9rem; }
+#zip .bytes { height: 17rem; }
+.results tbody th { padding-left: 0; text-align: left; white-space: normal; color: var(--fg); }
+.results thead th:first-child { padding-left: 0; text-align: left; }
+.nowrap { white-space: nowrap; }
+.setting { color: var(--muted); }
 
 /* --- explained terms (js/abbr-tips.js) --- */
 abbr[title] { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.15em; cursor: help; }

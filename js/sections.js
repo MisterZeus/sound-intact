@@ -19,7 +19,7 @@ export const biggest = (x, from = 0, to = x.length) => {
 /** An average, with a decimal place only where it matters. */
 export const size = v => (v < 10 ? v.toFixed(1) : number(v));
 export const kB = bytes => `${number(bytes / 1000)} kB`;
-export const original = sound => piece(`play ${soundKey(sound)}`, () => playable(soundNow(sound).samples, soundNow(sound).bits));
+export const original = sound => piece(`play ${soundKey(sound)}`, () => playable(soundNow(sound).samples, soundNow(sound).bits, soundNow(sound).down));
 
 /** How far to turn mistakes up, to be about as loud as the sound without going over the top. */
 const turnUp = (wrong, { samples, bits }) => Math.min(average(samples) / (average(wrong) || 1), (0.9 * 2 ** (bits - 1)) / biggest(wrong));
@@ -228,7 +228,7 @@ export class MeasureSection extends GuessSection {
 
 // --- 4. Small numbers, short codes -----------------------------------------------------------------
 
-const ROWS = 8, MOST_K = 14, LONGEST = 12;
+const ROWS = 8, CHOICES = 15, WIDEST = 24;  // rows of codes, settings to show, and characters that fit in a code
 
 export class CodeSection extends SoundDemo {
   compute({ sound }) {
@@ -239,24 +239,28 @@ export class CodeSection extends SoundDemo {
     const { samples, bits } = this.sound, at = this.moment(samples.length);
     const frame = made.frames[Math.min(made.frames.length - 1, Math.floor(at / BLOCK))], block = frame.blocks[0];
     const { wrong, order, parts } = block, count = frame.n - order;
-    const each = Array.from(costs(wrong, order, frame.n, MOST_K), v => v / count);
+    const each = Array.from(costs(wrong, order, frame.n, 30), v => v / count);
     const best = each.reduce((a, v, i) => (v < each[a] ? i : a), 0);
-    if (this.state.auto) this.state.k = best;
+    const low = bits > 16 && best >= 8 ? 8 : 0, slider = this.controlFor.k.input;  // 24-bit sounds have bigger mistakes
+    slider.min = low;
+    slider.max = low + CHOICES - 1;
+    this.state.k = this.state.auto ? best : Math.max(low, Math.min(low + CHOICES - 1, this.state.k));
     this.controlFor.k.sync();
     this.controlFor.k.input.disabled = this.state.auto;
     const { k } = this.state;
 
     this.rows(wrong, Math.max(order, Math.min(frame.n - ROWS, at - frame.start)), k);
-    const [ctx, w, h] = prepare(this.chart("lengths")), foot = 20, peak = 24, step = w / (MOST_K + 1);
+    const [ctx, w, h] = prepare(this.chart("lengths")), foot = 20, peak = bits > 16 ? 32 : 24, step = w / CHOICES;
     const y = v => h - foot - (Math.min(v, peak) / peak) * (h - foot - 14);
-    sideAxis(ctx, c, w, [0, 8, 16, 24].map(v => [y(v), v]));
-    each.forEach((v, i) => {
+    sideAxis(ctx, c, w, [0, 1, 2, 3, 4].map(i => (i * peak) / 4).map(v => [y(v), v]));
+    each.slice(low, low + CHOICES).forEach((v, n) => {
+      const i = low + n;
       ctx.fillStyle = i === best ? c.third : c.accent;
       ctx.globalAlpha = i === k ? 1 : 0.4;
-      ctx.fillRect(i * step + 1.5, y(v), step - 3, h - foot - y(v));
+      ctx.fillRect(n * step + 1.5, y(v), step - 3, h - foot - y(v));
       ctx.globalAlpha = 1;
-      if (v > peak) text(ctx, c, "↑", (i + 0.5) * step, 11);
-      text(ctx, c, i, (i + 0.5) * step, h - 5, "center", i === k ? c.fg : c.muted);
+      if (v > peak) text(ctx, c, "↑", (n + 0.5) * step, 11);
+      text(ctx, c, i, (n + 0.5) * step, h - 5, "center", i === k ? c.fg : c.muted);
     });
     this.out("yours", `${size1(each[k])} bits`);
     this.out("best", `${best}, for ${size1(each[best])} bits`);
@@ -272,7 +276,7 @@ export class CodeSection extends SoundDemo {
       const { cells } = body.rows[r], v = wrong[from + r] ?? 0, u = fold(v), noughts = Math.floor(u / 2 ** k), [run, , rest] = cells[2].children;
       cells[0].textContent = minus(v);
       cells[1].textContent = number(u);
-      run.textContent = noughts > LONGEST ? `0…×${number(noughts)}` : "0".repeat(noughts);
+      run.textContent = noughts > Math.min(12, WIDEST - k) ? `0…×${number(noughts)}` : "0".repeat(noughts);
       rest.textContent = k ? (u % 2 ** k).toString(2).padStart(k, "0") : "";
       cells[3].textContent = number(noughts + 1 + k);
     }

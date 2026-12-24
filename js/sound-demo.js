@@ -50,7 +50,7 @@ export function flac(sound, options = {}) {
 /** Whole numbers as the fractions, from -1 to 1, that browsers play. */
 export const playable = (samples, bits, by = 1) => Float32Array.from(samples, v => (v * by) / 2 ** (bits - 1));
 
-/** Slow work done here, with a breath before each piece. Also only for use in compute(). */
+/** Slow work done here, with a breath before each piece. `make` may also give a promise. Also only for use in compute(). */
 export const piece = (key, make) => remember(key, () => { throw new NotYet(key, null, null, make); });
 
 /** Left and right. The same twice, if the sound was never in stereo. */
@@ -66,7 +66,8 @@ export function makeFlac(sound, options) {
 async function getReady({ key, input, options, make }) {
   if (make) {
     await new Promise(r => setTimeout(r, 16));  // long enough for the page to draw and to notice a finger
-    remember(key, make);
+    const made = await make();
+    remember(key, () => made);
     return;
   }
   const made = await makeFlac(input, options);
