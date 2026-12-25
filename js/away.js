@@ -17,11 +17,20 @@ function start() {
   return w;
 }
 
+let last = Promise.resolve();
+
 /**
  * Have the worker do a job: { encode: sound, options } or { make: name of a sound }.
  * If the browser won't allow a worker, or it fails, `here` does the job instead.
+ * Jobs go one at a time. One that's no longer wanted by its turn is dropped, and gives undefined.
  */
-export async function away(job, here) {
+export function away(job, here, wanted = () => true) {
+  const mine = last.then(() => (wanted() ? send(job, here) : undefined));
+  last = mine.catch(() => {});
+  return mine;
+}
+
+async function send(job, here) {
   try {
     worker ??= start();
     return await new Promise((done, failed) => {

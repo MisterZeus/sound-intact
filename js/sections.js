@@ -66,10 +66,9 @@ export class RawSection extends SoundDemo {
 
   /** The numbers themselves, before and after. */
   compare(samples, back, difference, from) {
-    const rows = [["Original", samples], ["From FLAC", back], ["Difference", difference]];
+    const rows = [samples, back, difference];
     const table = this.$(".numbers tbody");
-    if (!table.rows.length) table.innerHTML = rows.map(([name]) => `<tr><th scope="row">${name}</th>${"<td></td>".repeat(5)}</tr>`).join("");
-    rows.forEach(([, x], r) => { for (let i = 0; i < 5; i++) table.rows[r].cells[i + 1].textContent = minus(x[from + i] ?? 0); });
+    rows.forEach((x, r) => { for (let i = 0; i < 5; i++) table.rows[r].cells[i + 1].textContent = minus(x[from + i] ?? 0); });
   }
 
   download() {
@@ -82,7 +81,7 @@ export class RawSection extends SoundDemo {
   }
 }
 
-export const RAW_HTML = `<div class="table-wrap"><table class="numbers"><caption>The first five samples in the picture</caption><tbody></tbody></table></div>
+export const RAW_HTML = `<div class="table-wrap"><table class="numbers"><caption>The first five samples in the picture</caption><tbody>${["Original", "From FLAC", "Difference"].map(name => `<tr><th scope="row">${name}</th>${"<td></td>".repeat(5)}</tr>`).join("")}</tbody></table></div>
   <div class="sizes" aria-hidden="true"><span>Original</span><div><i class="size-raw"></i></div><span>FLAC</span><div><i class="size-flac"></i></div></div>`;
 
 // --- sections that play the guesses and the mistakes ------------------------------------------
@@ -271,7 +270,6 @@ export class CodeSection extends SoundDemo {
   /** A few mistakes in a row, and the bits for each. */
   rows(wrong, from, k) {
     const body = this.$(".codes tbody");
-    if (!body.rows.length) body.innerHTML = `<tr><th scope="row"></th><td></td><td class="code"><i class="run"></i><i class="stop">1</i><i class="rest"></i></td><td></td></tr>`.repeat(ROWS);
     for (let r = 0; r < ROWS; r++) {
       const { cells } = body.rows[r], v = wrong[from + r] ?? 0, u = fold(v), noughts = Math.floor(u / 2 ** k), [run, , rest] = cells[2].children;
       cells[0].textContent = minus(v);
@@ -285,6 +283,6 @@ export class CodeSection extends SoundDemo {
 const size1 = v => v.toFixed(1);
 
 export const CODES_HTML = `<div class="table-wrap"><table class="codes"><caption>Eight mistakes in a row, and the bits for each</caption>
-  <thead><tr><th scope="col">Mistake</th><th scope="col">Folded</th><th scope="col">Written as</th><th scope="col">Bits</th></tr></thead><tbody></tbody></table></div>
+  <thead><tr><th scope="col">Mistake</th><th scope="col">Folded</th><th scope="col">Written as</th><th scope="col">Bits</th></tr></thead><tbody>${`<tr><th scope="row"></th><td></td><td class="code"><i class="run"></i><i class="stop">1</i><i class="rest"></i></td><td></td></tr>`.repeat(ROWS)}</tbody></table></div>
   <p class="side legend"><span class="key run"></span>Noughts to count <span class="key stop"></span>Stop <span class="key rest"></span>Bits set aside</p>`;
 

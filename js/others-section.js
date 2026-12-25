@@ -21,6 +21,7 @@ export class OthersSection extends Demo {
       { kind: "select", key: "music", label: "Music", options: [["orchestra16", "The orchestra, 16-bit"], ["orchestra24", "The orchestra, 24-bit"], ["piano24", "Lively piano, 24-bit, 96,000 a second"], ["quiet24", "Gentle piano, 24-bit, 96,000 a second"]] },
       { kind: "select", key: "speed", label: "Speed of", options: [["open", "Opening a file"], ["make", "Making a file"]] },
     ]);
+    this.fillTable();  // straight away, so that nothing below moves later
   }
 
   draw() {
@@ -40,7 +41,13 @@ export class OthersSection extends Demo {
       ctx.stroke();
       for (const r of mine) { ctx.beginPath(); ctx.arc(x(r[at]), y(r[SIZE] * 100), 4.5, 0, 7); ctx.fill(); }
     }
-    this.$("tbody").innerHTML = rows.toSorted((a, b) => a[SIZE] - b[SIZE]).map(([name, setting, size, make, open]) =>
+    this.fillTable();
+  }
+
+  fillTable() {
+    if (this.listed === this.state.music) return;
+    this.listed = this.state.music;
+    this.$("tbody").innerHTML = MEASURED[this.listed].rows.toSorted((a, b) => a[SIZE] - b[SIZE]).map(([name, setting, size, make, open]) =>
       `<tr><th scope="row">${name}${setting === "only one" ? "" : ` <span class="setting">${setting.replace("-", "level ")}</span>`}</th><td>${(size * 100).toFixed(1)}%</td><td>${number(make)}</td><td>${number(open)}</td></tr>`).join("");
   }
 }

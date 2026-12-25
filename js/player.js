@@ -185,7 +185,8 @@ export class Player {
 
 // --- sound files and the microphone: never uploaded, never stored --------------
 
-const CAN_READ = [[0x664c6143, bytes => decode(bytes)], [0x52494646, readWav]];  // "fLaC" and "RIFF"
+const CAN_READ = [[0x664c6143, decode], [0x52494646, readWav]];  // "fLaC" and "RIFF"
+const LOOK_AT = 15;  // seconds from the start: enough for the 8 we use, after any silence
 
 /**
  * The reader's file. FLAC and most WAV files are read here, number for number. Anything else
@@ -198,8 +199,9 @@ export async function readSound(blob) {
   for (const [mark, read] of CAN_READ) {
     if (mark !== start) continue;
     try {
-      const sound = read(bytes);
-      if (sound.bits <= 24 && sound.rate >= 8000 && sound.rate <= 96000) return prepare({ ...sound, exact: true });
+      const sound = read(bytes, LOOK_AT);
+      if (sound.bits > 24 || sound.rate < 8000 || sound.rate > 96000) break;
+      try { return prepare({ ...sound, exact: true }); } catch { return prepare({ ...read(bytes), exact: true }); }  // a long silence
     } catch { /* the browser may still manage */ }
   }
   const audio = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(buffer);

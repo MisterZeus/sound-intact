@@ -57,20 +57,21 @@ export const piece = (key, make) => remember(key, () => { throw new NotYet(key, 
 export const sidesOf = sound => soundNow(sound).sides ?? [soundNow(sound).samples, soundNow(sound).samples];
 
 /** Have the worker make a sound into FLAC. Not remembered: flac() does that. */
-export function makeFlac(sound, options) {
+export function makeFlac(sound, options, wanted) {
   const { rate, bits, samples } = soundNow(sound), encode = { rate, bits, channels: options.stereo ? sidesOf(sound) : [samples] };
-  return away({ encode, options }, () => there(encode, options));
+  return away({ encode, options }, () => there(encode, options), wanted);
 }
 
 /** Do what a NotYet asks for, and remember it. */
-async function getReady({ key, input, options, make }) {
+async function getReady({ key, input, options, make }, wanted) {
   if (make) {
     await new Promise(r => setTimeout(r, 16));  // long enough for the page to draw and to notice a finger
     const made = await make();
     remember(key, () => made);
     return;
   }
-  const made = await makeFlac(input, options);
+  const made = await makeFlac(input, options, wanted);
+  if (!made) return;  // the reader moved on before its turn
   remember(key, () => made);
 }
 
@@ -157,14 +158,14 @@ export class SoundDemo extends Demo {
     while (true) {
       try { return this.compute(wanted); } catch (e) {
         if (!(e instanceof NotYet)) throw e;
-        await getReady(e);
+        await getReady(e, still);
         if (!still()) return null;
       }
     }
   }
 
   aboutOwn(sound) {
-    const safe = "Your sounds stay on this device. They're never uploaded or kept.";
+    const safe = "Your sounds stay on this device. They're never uploaded or kept. Up to 8 seconds are used.";
     if (sound !== "own") return safe;
     const { rate, bits, exact, sides } = soundNow("own");
     return `${exact ? "Your file was read number for number" : "Your sound was rounded to 16 bits"}: ${number(rate)} samples a second, ${bits} bits each.${

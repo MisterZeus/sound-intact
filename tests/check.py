@@ -361,6 +361,59 @@ def playground_links_and_download(b):
     assert bad.input_value("#playground [id^=ctl-weights-]") == "12" and bad.input_value("#playground [id^=ctl-sound-]") == "music"
 
 
+@check
+def quick_search_is_exact(b):
+    """split() only tries some numbers of bits to set aside. It must never miss the best."""
+    page = b.open(bypass_csp=True)
+    worse = flac(page, """let worse = 0;
+      for (const k of ['music', 'voice', 'orchestra', 'loud', 'noise', 'beeps']) { const x = await s.getSound(k), all = x.bits > 16 ? 30 : 14;
+        for (const { blocks: [b], n } of F.encode({ rate: x.rate, bits: x.bits, channels: [x.samples] }).frames) {
+          if (!b.parts) continue;
+          let best = Infinity;
+          for (let depth = 0; depth <= 6 && n % (1 << depth) === 0 && n >> depth >= Math.max(b.order + 1, 32); depth++) {
+            let bits = 6, long = 4;
+            for (let p = 0; p < 1 << depth; p++) { const c = F.costs(b.wrong, p ? p * (n >> depth) : b.order, (p + 1) * (n >> depth), all), m = Math.min(...c); bits += m; if (c.indexOf(m) > 14) long = 5; }
+            best = Math.min(best, bits + long * (1 << depth));
+          }
+          worse = Math.max(worse, b.parts.bits - best);
+        } }
+      return worse;""")
+    assert worse <= 0, f"up to {worse} bits worse than the best"
+
+
+@check
+def long_files_open_quickly(b):
+    """Only the start of a reader's file is unpacked, unless it's silent."""
+    page = b.open(bypass_csp=True)
+    got = flac(page, """const { readSound } = await import('./js/player.js'), n = 44100 * 60, out = [];
+      for (const quiet of [0, 25]) {
+        const x = Int32Array.from({ length: n }, (_, i) => (i < quiet * 44100 ? 0 : Math.round(9000 * Math.sin(i / 20)))), file = F.encode({ rate: 44100, bits: 16, channels: [x] }, { simple: true }).file;
+        const at = quiet ? quiet * 44100 : 0, sound = await readSound(new Blob([file])), from = Math.max(0, x.findIndex(v => Math.abs(v) > 327.68) - 2205);
+        out.push([F.decode(file, 15).channels[0].length / 44100, sound.exact, sound.samples.length, sound.samples.every((v, i) => v === x[from + i])]);
+      }
+      return out;""")
+    assert all(14.9 < s < 15.2 and exact and n == 8 * 44100 and same for s, exact, n, same in got), got
+
+
+@check
+def sliders_say_what_they_show(b):
+    page = b.open()
+    visit(page, "blocks")
+    slider = "#blocks input[id^=ctl-block-]"
+    assert page.get_attribute(slider, "aria-valuetext") == "4,096"
+    set_range(page, "blocks", "block", 0)
+    assert page.get_attribute(slider, "aria-valuetext") == "512"
+
+
+@check
+def nothing_jumps(b):
+    page = b.open()
+    page.evaluate("""() => { window.moved = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) moved = Math.max(moved, e.value); })).observe({ type: 'layout-shift' }); }""")
+    for s in SECTIONS:
+        visit(page, s)
+    assert page.evaluate("moved") < 0.06, page.evaluate("moved")
+
+
 # --- the page -----------------------------------------------------------------------
 
 @check
