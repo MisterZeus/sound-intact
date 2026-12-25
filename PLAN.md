@@ -111,4 +111,4 @@ nothing above about 20,000 Hz but a flat, faint hiss. The Aria was only used for
 | 4 | Listen to them all on a phone, and adjust | |
 | 5 | Sections 9 to 12 | Built |
 | 6 | Playground | Built |
-| 7 | An entry on greeky.org | |
+| 7 | An entry on greeky.org | Done |
