@@ -101,7 +101,7 @@
         <details class="extra">
           <summary>The technical bit</summary>
           <p>FLAC stands for Free Lossless Audio Codec. Josh Coalson began it in 2000, and it joined <a href="https://xiph.org/flac/">Xiph.Org</a> in 2003. Since December 2024 it has had a formal standard, <a href="https://www.rfc-editor.org/rfc/rfc9639.html">RFC 9639</a>. The links in these boxes go to its sections.</p>
-          <p>This page has its own FLAC encoder and decoder, written from the standard. Every number shown comes from them, and other players can open the files they make. Everything is in one channel until <a href="#stereo">section 6</a>.</p>
+          <p>This page has its own FLAC encoder and decoder, written from the standard. Except in sections 11 and 12, the numbers come from them, and other players can open the files they make. The page uses up to 8 seconds of each sound. Everything is in one channel until <a href="#stereo">section 6</a>.</p>
           <p>A FLAC file also carries an MD5 checksum of the original samples (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2">section 8.2</a>). It's a fingerprint, so a decoder can tell whether it really did get everything back.</p>
           <p>The music was made in code, with a hiss added that's too faint to hear. Every real recording has some hiss, and it can't be guessed, so it takes up a lot of any FLAC file. Without it, this music would shrink more than real music does. Quiet recordings shrink more, and loud, noisy ones less. Try one of yours.</p>
           <p>While anything plays, we add a very low rumble at −60 dB, which should be too faint to hear. Some headphone adapters switch off in silence and miss the start of the next sound, and this is there to keep them awake.</p>
@@ -130,7 +130,7 @@
       <div class="text">
         <h2>3. Made to measure</h2>
         <p>A straight line knows nothing about <em>this</em> sound. A flute, a drum and a voice each wiggle in their own way, so FLAC can also work out a guess made to measure.</p>
-        <p>It cuts the sound into <strong>blocks</strong>, here of 4,096 samples, about a tenth of a second. For each block it finds the best recipe: so much of the last sample, less so much of the one before, and so on. These amounts are called <strong>weights</strong>.</p>
+        <p>It cuts the sound into <strong>blocks</strong>, here of 4,096 samples, about a tenth of a second. For each block it finds the best recipe: so much of the last sample, plus or minus so much of the one before, and so on. These amounts are called <strong>weights</strong>.</p>
         <p>The decoder can't work out the weights, because it hasn't got the sound yet. So they have to go in the file, and that costs bits. More weights give smaller mistakes but a longer list. In the lower chart, FLAC is looking for the shortest bar.</p>
         <p class="hint">Slide <em>Looks back at</em> up from 1. The bars drop quickly at first, then level off, and may creep back up as the weights (green) start to cost more than they save.</p>
         <p class="hint">Move <em>Moment</em> about. Where a sound starts suddenly, no recipe does well. Where a bar isn't below the dashed line, the best simple guess from section 2 is just as good, and FLAC would use that.</p>
@@ -172,9 +172,9 @@
         <details class="extra">
           <summary>The technical bit</summary>
           <p>A block can hold from 16 to 65,535 samples (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2">section 8.2</a>). Files meant to play anywhere stop at 4,608 for sounds of up to 48,000 samples a second, or 16,384 above that (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-7">section 7</a>).</p>
-          <p>Xiph's encoder uses 4,096 for everything unless you ask for something else. FLAC does let the length change partway through a file, but finding the best mix of lengths takes a lot of searching, so few encoders do it.</p>
+          <p>Unless you ask for something else, Xiph's encoder uses 4,096, or 1,152 at its three quickest levels, which only use the simple guesses. FLAC does let the length change partway through a file, but finding the best mix of lengths takes a lot of searching, so few encoders do it.</p>
           <p>There's a cheaper trick for blocks that change halfway: the parts in section 4. The recipe stays the same, but each part gets its own number of bits to set aside.</p>
-          <p>The voice was recorded at 22,050 samples a second, so its blocks last twice as long as the music's.</p>
+          <p>The voice is stored at 22,050 samples a second, so its blocks last twice as long as the music's.</p>
         </details>
       </div>
     </section>
@@ -227,7 +227,7 @@
         <details class="extra">
           <summary>The technical bit</summary>
           <p>The label has an 8-bit checksum of its own (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.1.8">section 9.1.8</a>), and each whole frame has a 16-bit one (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.3">section 9.3</a>). A 16-bit CRC always catches a single flipped bit, and misses about 1 in 65,536 of the messier kinds of damage.</p>
-          <p>As a last check, there's the fingerprint of the whole sound at the start of the file. Xiph's <code>flac -t</code> command tests a file against all of these without unpacking it.</p>
+          <p>As a last check, there's the fingerprint of the whole sound at the start of the file. Xiph's <code>flac -t</code> command checks a file against all of these without saving anything.</p>
           <p>The bits are flipped at random, anywhere after the notes at the start. If one lands in a label, that frame can't be found at all, so both versions are silent there.</p>
         </details>
       </div>
@@ -248,7 +248,7 @@
           <p>Blocks can be stored in four ways (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2">section 9.2</a>). Constant is one number for the whole block. Verbatim is the samples as they are. The other two are the guesses in sections 2 and 3.</p>
           <p>Empty low bits are called wasted bits (<a href="https://www.rfc-editor.org/rfc/rfc9639.html#section-9.2.2">section 9.2.2</a>). FLAC only finds them if they're 0 in every sample of the block.</p>
           <p>No lossless method can shrink every file. If one made every file smaller, two different files would have to end up the same, and then you couldn't tell which to give back.</p>
-          <p>The orchestra is the build-up to the finale of Beethoven's <em>Egmont</em> overture, played by the Czech National Symphony Orchestra. <a href="https://musopen.org/">Musopen</a> paid for the recording and gave it to the public domain. </p>
+          <p>The orchestra is the build-up to the finale of Beethoven's <em>Egmont</em> overture, played by the Czech National Symphony Orchestra. <a href="https://musopen.org/">Musopen</a> paid for the recording and gave it to the public domain.</p>
           <p>The piano is Variation 1 of Bach's <em>Goldberg Variations</em>, played by Kimiko Ishizaka for the <a href="https://opengoldbergvariations.org/">Open Goldberg Variations</a>, also free for anyone to use. At 96,000 samples a second a file can hold pitches up to 48,000 Hz, but people hear up to about 20,000 at best. Above that, this recording has only faint hiss, and FLAC has to keep it all the same.</p>
           <p>This section fetches both recordings, about 2.4 MB in all.</p>
         </details>

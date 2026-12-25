@@ -8,7 +8,7 @@
   --accent: #6a3fb0;          /* sliders, focus rings, charts: 6.7:1 on --bg */
   --link: #6a3fb0;
   --ink: #6a3fb0;             /* the title and wave in the header */
-  --second: #c2540a;          /* the other colour in charts */
+  --second: #b04a06;          /* the other colour in charts: 5.4:1 on --bg */
   --third: #0a7d68;           /* and a third: 4.9:1 on --bg */
   --faint: #ebe6f3;           /* shading behind charts */
   --grid: #8888904d;          /* see-through lines across charts */
@@ -138,6 +138,7 @@ dt .key { margin-left: 0; }
 button:disabled { opacity: 0.5; cursor: default; }
 .note { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
 .note:empty { display: none; }
+@media (max-width: 47.99rem) { .note:not(:empty) { min-height: 3.1em; } }  /* two lines, however short the words */
 .controls { display: grid; gap: 0.9rem; }
 .control { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 4.5rem; align-items: center; gap: 0.75rem; }
 .control label { font-size: 0.9rem; }
@@ -167,6 +168,7 @@ caption { padding-bottom: 0.3rem; color: var(--muted); text-align: left; }
 th, td { padding: 0.25rem 0.35rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 th { font-weight: 400; color: var(--muted); }
 .numbers { table-layout: fixed; }
+.numbers td:empty::before, .codes tbody th:empty::before { content: "\2013"; }  /* hold the space until it's filled in */
 .numbers th { width: 5.4rem; padding-left: 0; text-align: left; }
 .codes tbody th { color: var(--fg); }
 .codes th, .codes td { width: 3.6rem; padding-inline: 0.2rem; }
@@ -205,6 +207,7 @@ th { font-weight: 400; color: var(--muted); }
 #limits .chart canvas { height: 24.5rem; }
 #zip .chart canvas { height: 9rem; }
 #zip .bytes { height: 17rem; }
+#zip .bytes .part-mistakes { background: none; }  /* so that repeats stand out without relying on colour */
 .results tbody th { padding-left: 0; text-align: left; white-space: normal; color: var(--fg); }
 .results thead th:first-child { padding-left: 0; text-align: left; }
 .nowrap { white-space: nowrap; }

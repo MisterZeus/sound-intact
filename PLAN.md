@@ -82,6 +82,12 @@ Address: <https://greeky.org/sound-intact/>. Based on
   encoded again. The page has no WebAssembly, so it doesn't make them itself.
 - **The playground** compares each result with the usual settings (4,096 samples, up to 12 weights, up to 64 parts), made in the background. Its links use
   `js/address.js`, as in the sibling projects. “Plays anywhere” is the streamable subset (section 7 of the standard).
+- **Last review, 2026-12-25.** Measured in Chrome at a quarter of a desktop's speed, 390 px wide:
+  - Loading: 76 kB of code, compressed. First text at 0.9 s with 1.6 Mb/s and 150 ms delay. Nothing runs when idle. The recordings aren't fetched until needed.
+  - The reader's file was unpacked whole, to keep 8 seconds. Two minutes of 24-bit, 96,000 a second took 2.1 s on a desktop and 480 MB. Now only the first 15 seconds are, unless they're silent.
+  - Moving a slider quickly queued up work that nobody wanted. Jobs now go one at a time, and stale ones are dropped.
+  - `split()` only tries the numbers of bits near the size of the mistakes. It's about a fifth quicker, and never misses the best (`quick_search_is_exact`).
+  - Sliders tell screen readers the value shown, not their position. The orange was too pale for small text in light mode. Repeats in section 10 no longer rely on colour alone. Tables hold their space.
 - **Section 3's three sizes** are all simple, all made to measure with the chosen number of weights, and the best for each block.
 
 ## 5. The recordings

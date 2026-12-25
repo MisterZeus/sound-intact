@@ -217,18 +217,35 @@ export function wholeWeights(weights, precision) {
 export const fold = v => (v < 0 ? -2 * v - 1 : 2 * v);
 export const unfold = u => (u % 2 ? -(u + 1) / 2 : u / 2);
 
-/** Bits to write some mistakes, for each number of bits set aside, k. Whole mistakes, whole answers. */
-export function costs(wrong, from, to, most) {
+/**
+ * Bits to write some mistakes, for each number of bits set aside, k, up to `most`. Whole mistakes, whole answers.
+ * Any k below `least` is left at Infinity.
+ */
+export function costs(wrong, from, to, most, least = 0) {
   const out = new Float64Array(most + 1);
   for (let i = from; i < to; i++) {
-    let u = ((wrong[i] << 1) ^ (wrong[i] >> 31)) >>> 0;  // fold(), but quicker
-    for (let k = 0; u && k <= most; k++) {
+    let u = (((wrong[i] << 1) ^ (wrong[i] >> 31)) >>> 0) >>> least;  // fold(), but quicker
+    for (let k = least; u && k <= most; k++) {
       out[k] += u;
       u >>>= 1;
     }
   }
-  for (let k = 0; k <= most; k++) out[k] += (to - from) * (k + 1);
+  for (let k = 0; k <= most; k++) out[k] = k < least ? Infinity : out[k] + (to - from) * (k + 1);
   return out;
+}
+
+/** The k worth trying for any mix of these parts. The best is always close to the size of the mistakes. */
+function range(wrong, order, size, most) {
+  let low = Infinity, high = 0;
+  for (let from = order, end = size; from < wrong.length; from = end, end += size) {
+    let sum = 0;
+    for (let i = from; i < end; i++) sum += Math.abs(wrong[i]);
+    const mean = (2 * sum) / Math.max(1, end - from);
+    low = Math.min(low, mean);
+    high = Math.max(high, mean);
+  }
+  const near = v => Math.max(0, Math.min(most, Math.floor(Math.log2(Math.max(1, v)))));
+  return [Math.max(0, near(low) - 3), Math.min(most, near(high) + 2)];
 }
 
 const lowest = list => list.reduce((best, v, i) => (v < list[best] ? i : best), 0);
@@ -239,7 +256,8 @@ export function split(wrong, order, bits, mostSplits = MOST_SPLITS) {
   let deepest = 0;
   while (deepest < mostSplits && n % (2 << deepest) === 0 && n >> (deepest + 1) >= Math.max(order + 1, SMALLEST)) deepest++;
   // Work out the smallest parts, then add neighbours together.
-  let parts = Array.from({ length: 1 << deepest }, (_, p) => costs(wrong, p ? p * (n >> deepest) : order, (p + 1) * (n >> deepest), most));
+  const [least, top] = range(wrong, order, n >> deepest, most);
+  let parts = Array.from({ length: 1 << deepest }, (_, p) => costs(wrong, p ? p * (n >> deepest) : order, (p + 1) * (n >> deepest), top, least));
   let best;
   for (let depth = deepest; depth >= 0; depth--) {
     const ks = parts.map(lowest), long = ks.some(k => k > 14) ? 5 : 4;
@@ -512,11 +530,15 @@ function readNotes(r, file) {
   return { info, print };
 }
 
-/** A file back into a sound. `intact` says whether its fingerprint matches (null if it has none). */
-export function decode(file) {
+/**
+ * A file back into a sound. `intact` says whether its fingerprint matches (null if it has none).
+ * With `seconds`, it stops after about that much, and can't check the fingerprint.
+ */
+export function decode(file, seconds = Infinity) {
   const r = new BitReader(file), { info, print } = readNotes(r, file), pieces = [];
   let got = 0;
-  while (info.total ? got < info.total : r.at < file.length * 8) {
+  const enough = seconds * info.rate;
+  while ((info.total ? got < info.total : r.at < file.length * 8) && got < enough) {
     const { parts } = readFrame(r, file, info);
     pieces.push(parts);
     got += parts[0].length;
@@ -528,7 +550,7 @@ export function decode(file) {
     return all;
   });
   const sound = { rate: info.rate, bits: info.bits, channels };
-  const intact = print.some(Boolean) ? md5(plainBytes(sound)).every((v, i) => v === print[i]) : null;
+  const intact = print.some(Boolean) && got < enough ? md5(plainBytes(sound)).every((v, i) => v === print[i]) : null;
   return { ...sound, intact };
 }
 

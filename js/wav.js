@@ -1,6 +1,6 @@
-// Reads WAV files that hold whole numbers, exactly.
+// Reads WAV files that hold whole numbers, exactly. With `seconds`, only that much from the start.
 
-export function readWav(bytes) {
+export function readWav(bytes, seconds = Infinity) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const name = at => String.fromCharCode(...bytes.subarray(at, at + 4));
   if (name(0) !== "RIFF" || name(8) !== "WAVE") throw new Error("Not a WAV file");
@@ -14,7 +14,7 @@ export function readWav(bytes) {
     }
     if (id === "data") {
       if (!format || format.kind !== 1 || ![16, 24].includes(format.bits)) throw new Error("Not whole numbers of 16 or 24 bits");
-      const { count, rate, bits } = format, size = bits / 8, n = Math.floor(Math.min(length, bytes.length - body) / size / count);
+      const { count, rate, bits } = format, size = bits / 8, n = Math.min(seconds * rate, Math.floor(Math.min(length, bytes.length - body) / size / count));
       const get = bits === 16 ? p => view.getInt16(p, true) : p => view.getUint16(p, true) | (view.getInt8(p + 2) << 16);
       return { rate, bits, channels: Array.from({ length: count }, (_, c) =>
         Int32Array.from({ length: n }, (_, i) => get(body + (i * count + c) * size))) };
