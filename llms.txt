@@ -8,6 +8,7 @@ Each section has a live demo that can be played. So far it covers putting a soun
 
 - [Sound, Intact](https://greeky.org/sound-intact/): The page itself.
 - [Source code](https://github.com/MisterZeus/sound-intact): GitHub repository.
+- [Pictures, Intact](https://greeky.org/pictures-intact/): The same kind of page about PNG.
 - [Sound, Squeezed](https://greeky.org/sound-squeezed/): The same kind of page about Opus, which is lossy.
 
 ## Optional
